@@ -51,7 +51,7 @@ svg{width:21px;height:21px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:r
 input,textarea{width:100%;padding:14px;border-radius:14px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.03);color:#fff;outline:none;margin-bottom:10px}.cari{border-radius:99px;padding:15px 18px}.tombolPutih{width:100%;padding:14px;border-radius:99px;background:#fff;color:#111;font-weight:900}
 .kepalaPlaylist{text-align:center}.tumpukBesar{display:flex;justify-content:center;margin:8px 0 20px}.tumpukBesar span{width:128px;height:128px;border-radius:50%;background-size:cover;background-position:center;border:2px solid rgba(255,255,255,.55);margin:0 -24px;background-color:#333}.tumpukBesar span:nth-child(2){width:152px;height:152px;margin-top:-12px;z-index:2;animation:putar 18s linear infinite}.namaBesar{font-size:30px;font-weight:900}
 .barisAksi{display:flex;gap:10px;margin:18px 0}.aksi{flex:1;padding:14px;border-radius:99px;font-weight:900;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.32)}.aksi.utama{background:#fff;color:#111}
-.bawah{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));top:auto;width:min(94vw,400px);z-index:50;transform:translate3d(-50%,0,0);-webkit-backface-visibility:hidden;backface-visibility:hidden;will-change:transform}
+.bawah{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));top:auto;width:min(94vw,400px);margin-inline:auto;z-index:50;transform:none;transition:none;will-change:auto;backface-visibility:visible;-webkit-backface-visibility:visible}
 .miniPlayer{--geser:0px;--suara:0;position:relative;isolation:isolate;display:flex;align-items:center;gap:12px;width:100%;padding:10px;border-radius:22px;margin-bottom:10px;text-align:left;transition:opacity .3s,transform .45s cubic-bezier(.34,1.9,.4,1)}
 .miniPlayer::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:rgba(255,255,255,.02);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.3);transform-origin:left center;transition:transform .6s cubic-bezier(.22,1,.36,1) 0s,opacity .45s 0s}
 .miniPlayer.tanpaBlur::before{transition:none;opacity:0;backdrop-filter:none}
@@ -68,7 +68,7 @@ body.jeda .miniPlayer .mini{animation-play-state:paused}.miniPlayer .info,.miniP
 .miniPlayer.modePiringan .info{opacity:0;transform:translateX(-18px);pointer-events:none;transition-delay:0s}
 .miniPlayer.modePiringan .miniPlay{opacity:0;transform:translateX(18px) scale(.7);pointer-events:none;transition-delay:0s}
 .miniPlay{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.4);flex:none}.miniPlay svg{fill:#fff;stroke:none;width:18px;height:18px}
-.nav{position:relative;z-index:2;display:flex;padding:8px;border-radius:99px;background:rgba(255,255,255,.015);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.32);transition:transform .45s}.nav.kena{transform:scale(.985)}
+.nav{position:relative;z-index:2;display:flex;padding:8px;border-radius:99px;background:rgba(255,255,255,.015);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.32);transition:none}
 .penanda{position:absolute;top:8px;bottom:8px;left:8px;border-radius:99px;pointer-events:none;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.65);transform-origin:center;will-change:transform}
 .nav button{--dekat:0;flex:1;padding:7px 0 6px;font-size:12px;color:rgba(255,255,255,.68);z-index:1;pointer-events:none;transition:none;overflow:visible}.ikonNav{display:flex;justify-content:center;margin-bottom:3px;will-change:transform}.ikonNav svg{width:27px;height:27px;overflow:visible;stroke:none}
 .nav .bentuk{fill:#fff;opacity:calc(.45 + var(--dekat)*.55)}.nav .gradasi{fill:url(#gradNav);opacity:var(--dekat)}.nav .kilau{fill:#fff;opacity:calc(var(--dekat)*.85)}.nav button.aktif{color:#fff;font-weight:700}
@@ -581,9 +581,9 @@ else if(t==="koleksi"){koleksi=true;mode="semua";$("judulKoleksi").classList.rem
 if(!$("layarPemutar").classList.contains("sembunyi"))keluarPemutar(tujuan);else layar(tujuan);
 setTimeout(gambarSemua,320)}
 const posisiNavX=x=>{const r=nav.getBoundingClientRect();return Math.min(2,Math.max(0,(x-r.left-8)/lebarNav-.5))};
-function mulaiNav(x){navGeser=true;nav.classList.add("kena");targetNav=posisiNavX(x);jalanNav()}
+function mulaiNav(x){navGeser=true;targetNav=posisiNavX(x);jalanNav()}
 function gerakNav(x){if(!navGeser)return;targetNav=posisiNavX(x);jalanNav()}
-function lepasNav(x){if(!navGeser)return;navGeser=false;nav.classList.remove("kena");pilihNav(Math.min(2,Math.max(0,Math.round(posisiNavX(x)+velNav*.05))))}
+function lepasNav(x){if(!navGeser)return;navGeser=false;pilihNav(Math.min(2,Math.max(0,Math.round(posisiNavX(x)+velNav*.05))))}
 nav.addEventListener("pointerdown",e=>{e.preventDefault();try{nav.setPointerCapture(e.pointerId)}catch(err){}mulaiNav(e.clientX)});
 nav.addEventListener("pointermove",e=>{if(navGeser){e.preventDefault();gerakNav(e.clientX)}});
 nav.addEventListener("pointerup",e=>lepasNav(e.clientX));
