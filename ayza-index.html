@@ -1,0 +1,555 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Ayza</title><style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;user-select:none}
+body{background:#000;color:#fff;display:flex;justify-content:center}html,body,.miniPlayer,button{touch-action:manipulation}.nav{touch-action:none}.nav *{pointer-events:none}
+.app{width:min(100vw,420px);min-height:100dvh;padding:20px 16px 170px}.sembunyi{display:none!important}
+button{position:relative;overflow:hidden;border:none;background:none;color:#fff;transition:transform .45s cubic-bezier(.34,1.9,.4,1)}button.kena{transform:scale(.94);transition:transform .18s}
+.reveal{opacity:0;transform:translateY(18px);transition:.6s}.reveal.tampil{opacity:1;transform:none;transition:.85s;transition-delay:var(--jeda,0ms)}
+@keyframes putar{to{transform:rotate(360deg)}}@keyframes eq{from{height:5px}to{height:16px}}@keyframes naik{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}@keyframes turun{to{transform:translateY(24px);opacity:0}}@keyframes keluarLayar{to{opacity:0}}
+@keyframes hatiMeledak{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}25%{opacity:1}55%{transform:translate(-50%,-58%) scale(1.25)}100%{transform:translate(-50%,-72%) scale(1);opacity:0}}
+.hatiMeledak{position:absolute;left:50%;top:50%;z-index:5;font-size:92px;color:#ff5da2;text-shadow:0 0 34px rgba(255,93,162,.85);pointer-events:none;animation:hatiMeledak .85s cubic-bezier(.22,1,.36,1) forwards}
+.tombolKangen{width:100%;padding:15px;border-radius:24px;text-align:left;font-weight:900;font-size:16px;margin:-8px 0 20px}
+.tombolKangen small{display:block;font-weight:500;color:rgba(255,255,255,.62);margin-top:3px}
+#island{position:fixed;top:12px;left:50%;transform:translateX(-50%) translateY(-70px);z-index:250;display:flex;align-items:center;gap:10px;max-width:88vw;padding:8px 16px 8px 8px;border-radius:99px;background:rgba(10,10,12,.92);border:1px solid rgba(255,255,255,.35);box-shadow:0 16px 40px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:transform .65s cubic-bezier(.22,1.4,.36,1),opacity .4s}
+#island.tampil{transform:translateX(-50%) translateY(0);opacity:1;pointer-events:auto}
+#islandSampul{width:34px;height:34px;border-radius:50%;flex:none;background-size:cover;background-position:center;border:1px solid rgba(255,255,255,.55);animation:putar 10s linear infinite}
+body.jeda #islandSampul{animation-play-state:paused}
+#islandJudul{font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#islandEq{display:flex;align-items:flex-end;gap:2.5px;height:16px;flex:none}
+#islandEq span{width:3.5px;height:10px;background:#1ed760;border-radius:99px;animation:eq .6s ease-in-out infinite alternate}
+#islandEq span:nth-child(2){animation-delay:.15s}#islandEq span:nth-child(3){animation-delay:.3s}#islandEq span:nth-child(4){animation-delay:.45s}
+body.jeda #islandEq span{animation-play-state:paused}
+#piringanTerbang{position:fixed;left:0;top:0;z-index:300;border-radius:50%;pointer-events:none;transform-origin:0 0;box-shadow:0 24px 50px rgba(0,0,0,.55)}
+#piringanDalam{position:absolute;inset:0;border-radius:50%;background-size:cover;background-position:center;border:2px solid rgba(255,255,255,.55)}
+#piringanDalam::after{content:"";position:absolute;left:50%;top:50%;width:9%;height:9%;border-radius:50%;background:#000;border:2px solid rgba(255,255,255,.7);transform:translate(-50%,-50%)}
+#layarPemutar.masuk .gelombang,#layarPemutar.masuk .judul,#layarPemutar.masuk .penyanyi{animation:naik .5s both .05s}
+#layarPemutar.masuk .kontrol,#layarPemutar.masuk .modeBaris{animation:naik .5s both .12s}#layarPemutar.masuk .kotakLirik{animation:naik .5s both .18s}
+#layarPemutar.keluar{position:fixed;inset:0;z-index:40;background:#000;padding:20px 16px;overflow:hidden;pointer-events:none;animation:keluarLayar .48s both}
+#layarPemutar.keluar .gelombang,#layarPemutar.keluar .judul,#layarPemutar.keluar .penyanyi,#layarPemutar.keluar .kontrol,#layarPemutar.keluar .modeBaris,#layarPemutar.keluar .kotakLirik{animation:turun .35s both}
+.kaca{background:linear-gradient(135deg,rgba(255,255,255,.09),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.32);box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+.atasDash,.barisAtas,.barisJudul{display:flex;justify-content:space-between;align-items:center}.atasDash,.barisAtas{margin-bottom:18px}
+.merek{font-size:34px;font-weight:900}.kiriAtas,.ikonAtas{display:flex;align-items:center;gap:9px}
+.ikonAtas button,.tombolAtas{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.3)}
+svg{width:21px;height:21px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+.sapaan{font-size:30px;font-weight:900}.sub{color:rgba(255,255,255,.65);margin:5px 0 18px}.barisSapaan{display:flex;justify-content:space-between;gap:14px}.jamBungkus{text-align:center;flex:none}
+.jam{position:relative;width:104px;height:104px;border-radius:50%;border:1px solid rgba(255,255,255,.42)}.piringanJam{position:absolute;inset:13px;border-radius:50%;background-size:cover;background-position:center;border:1px solid rgba(255,255,255,.55);animation:putar 60s linear infinite}
+.jarum{position:absolute;left:50%;bottom:50%;border-radius:99px;transform-origin:50% 100%}.jJam{width:5px;height:27px;margin-left:-2.5px;background:#fff}.jMenit{width:3.5px;height:40px;margin-left:-1.75px;background:#fff}.jDetik{width:2px;height:46px;margin-left:-1px;background:#ff5da2}
+.pusat{position:absolute;left:50%;top:50%;width:11px;height:11px;border-radius:50%;background:#fff;transform:translate(-50%,-50%)}.jamDigital{margin-top:7px;font-weight:900}.jamDigital small{display:block;color:rgba(255,255,255,.65)}
+.hero{width:100%;border-radius:30px;padding:18px;text-align:left;margin-bottom:20px}.heroLabel{font-size:12px;letter-spacing:2px;font-weight:800;color:#ffd166;margin-bottom:12px}.heroIsi{display:flex;gap:16px;align-items:center}
+.heroSampul{width:112px;height:112px;border-radius:50%;flex:none;background-size:cover;background-position:center;border:2px solid rgba(255,255,255,.6);animation:putar 16s linear infinite}.heroJudul{font-size:23px;font-weight:900}.heroPenyanyi{color:rgba(255,255,255,.65);margin:4px 0 12px}.heroPlay{display:inline-block;padding:10px 18px;border-radius:99px;background:#fff;color:#111;font-weight:800}
+.statistik{display:flex;gap:10px;margin-bottom:20px}.stat{flex:1;border-radius:22px;padding:14px 8px;text-align:center}.stat b{display:block;font-size:20px}.stat span{font-size:11px;color:rgba(255,255,255,.65)}
+.chipBaris,.geser{display:flex;overflow-x:auto;gap:10px;scrollbar-width:none;margin-bottom:18px}.chip{flex:none;padding:10px 18px;border-radius:99px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.3);font-weight:700}.chip.aktif{background:#fff;color:#111}
+.judulBagian{font-size:20px;font-weight:900;margin:14px 0}.tombolKecil{padding:8px 14px;border-radius:99px;font-weight:800;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.32)}
+.kartu{flex:none;width:118px;text-align:center}.kartu .sampul{display:block;width:118px;height:118px;border-radius:50%;background-size:cover;background-position:center;border:2px solid rgba(255,255,255,.45);margin-bottom:8px}.kartu small{display:block;color:rgba(255,255,255,.65)}
+.kartuPlaylist{flex:none;width:142px;border-radius:24px;padding:16px;text-align:left}.tumpuk{display:flex;margin-bottom:12px}.tumpuk span{width:44px;height:44px;border-radius:50%;background-size:cover;background-position:center;border:2px solid rgba(255,255,255,.6);margin-right:-14px;background-color:#333}
+.labelOto{display:inline-block;margin-bottom:8px;padding:4px 9px;border-radius:99px;font-size:10px;font-weight:900;background:#fff;color:#111}.hapusX{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.4);z-index:2;display:flex;align-items:center;justify-content:center}
+.lagu{display:flex;align-items:center;gap:13px;width:100%;padding:11px 13px;border-radius:22px;text-align:left;margin-bottom:10px}.lagu.aktif{border-color:#fff}.nomor{width:20px;text-align:center;color:rgba(255,255,255,.55)}
+.mini{display:block;width:52px;height:52px;border-radius:50%;flex:none;background-size:cover;background-position:center;border:1px solid rgba(255,255,255,.5)}.info{flex:1;font-weight:700;min-width:0}.info small{display:block;color:rgba(255,255,255,.65);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hapusLagu{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.24);display:flex;align-items:center;justify-content:center}.tandaAntre{font-size:11px;font-weight:900;padding:5px 8px;border-radius:99px;background:#fff;color:#111}
+.eq{display:flex;align-items:flex-end;gap:2.5px;height:16px;justify-content:center}.eq span{width:3.5px;background:#fff;border-radius:99px;animation:eq .7s ease-in-out infinite alternate}.eq span:nth-child(2){animation-delay:.18s}.eq span:nth-child(3){animation-delay:.36s}body.jeda .eq span{animation-play-state:paused}
+.kartuLirik{display:block;width:100%;padding:18px;border-radius:24px;text-align:left;margin-bottom:12px}.kutipan{display:block;font-size:19px;font-weight:800;line-height:1.45;margin-bottom:10px}
+input,textarea{width:100%;padding:14px;border-radius:14px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.03);color:#fff;outline:none;margin-bottom:10px}.cari{border-radius:99px;padding:15px 18px}.tombolPutih{width:100%;padding:14px;border-radius:99px;background:#fff;color:#111;font-weight:900}
+.kepalaPlaylist{text-align:center}.tumpukBesar{display:flex;justify-content:center;margin:8px 0 20px}.tumpukBesar span{width:128px;height:128px;border-radius:50%;background-size:cover;background-position:center;border:2px solid rgba(255,255,255,.55);margin:0 -24px;background-color:#333}.tumpukBesar span:nth-child(2){width:152px;height:152px;margin-top:-12px;z-index:2;animation:putar 18s linear infinite}.namaBesar{font-size:30px;font-weight:900}
+.barisAksi{display:flex;gap:10px;margin:18px 0}.aksi{flex:1;padding:14px;border-radius:99px;font-weight:900;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.32)}.aksi.utama{background:#fff;color:#111}
+.bawah{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;width:min(94vw,400px);z-index:50}
+.miniPlayer{--geser:0px;--suara:0;position:relative;isolation:isolate;display:flex;align-items:center;gap:12px;width:100%;padding:10px;border-radius:22px;margin-bottom:10px;text-align:left;transition:opacity .3s,transform .45s cubic-bezier(.34,1.9,.4,1)}
+.miniPlayer::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:rgba(255,255,255,.02);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.3);transform-origin:left center;transition:transform .6s cubic-bezier(.22,1,.36,1) 0s,opacity .45s 0s}
+.miniPlayer.tanpaBlur::before{transition:none;opacity:0;backdrop-filter:none}
+.miniPlayer.kena{transform:scale(.96)}.miniPlayer .mini{position:relative;z-index:1;left:0;width:46px;height:46px;animation:putar 14s linear infinite;transition:left .6s cubic-bezier(.22,1,.36,1) .6s,width .6s .6s,height .6s .6s}
+body.jeda .miniPlayer .mini{animation-play-state:paused}.miniPlayer .info,.miniPlayer .miniPlay{transition:opacity .4s .55s,transform .6s cubic-bezier(.22,1,.36,1) .55s}
+#miniPenyanyi{transition:.3s}#miniPenyanyi.ganti{opacity:0;transform:translateY(4px)}
+#gelombangMini{position:absolute;z-index:0;left:50%;top:50%;width:56px;height:56px;transform:translate(-50%,-50%);pointer-events:none;opacity:0;transition:opacity .25s 0s}
+#gelombangMini::before{content:"";position:absolute;inset:-26px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.2),rgba(255,255,255,.06) 45%,transparent 68%);filter:blur(7px);transform:scale(calc(.92 + var(--suara)*.3));opacity:calc(.4 + var(--suara)*.6)}
+#gelombangMini .batangMini{position:absolute;left:calc(50% - 1.5px);bottom:calc(50% + 33px);width:3px;height:5px;border-radius:99px;background:linear-gradient(to top,rgba(255,255,255,.25),#fff);box-shadow:0 0 8px rgba(255,255,255,.65);transform-origin:50% calc(100% + 33px);pointer-events:none}
+.miniPlayer.membuka::before{transform:scaleX(.17)}.miniPlayer.membuka .info,.miniPlayer.membuka .miniPlay{opacity:0;transform:translateX(-14px);transition-delay:0s}
+.miniPlayer.modePiringan::before{transform:translateX(41.5%) scaleX(.17);opacity:0;transition:transform .6s cubic-bezier(.22,1,.36,1) .85s,opacity .45s .85s}
+.miniPlayer.modePiringan .mini{width:56px;height:56px;left:var(--geser);box-shadow:0 14px 34px rgba(0,0,0,.55),0 0 calc(10px + var(--suara)*30px) rgba(255,255,255,.35);transition:left .6s cubic-bezier(.22,1,.36,1) .25s,width .6s .25s,height .6s .25s}
+.miniPlayer.modePiringan #gelombangMini{opacity:1;transition:opacity .5s 1.45s}
+.miniPlayer.modePiringan .info{opacity:0;transform:translateX(-18px);pointer-events:none;transition-delay:0s}
+.miniPlayer.modePiringan .miniPlay{opacity:0;transform:translateX(18px) scale(.7);pointer-events:none;transition-delay:0s}
+.miniPlay{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.4);flex:none}.miniPlay svg{fill:#fff;stroke:none;width:18px;height:18px}
+.nav{position:relative;z-index:2;display:flex;padding:8px;border-radius:99px;background:rgba(255,255,255,.015);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.32);transition:transform .45s}.nav.kena{transform:scale(.985)}
+.penanda{position:absolute;top:8px;bottom:8px;left:8px;border-radius:99px;pointer-events:none;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.65);transform-origin:center;will-change:transform}
+.nav button{--dekat:0;flex:1;padding:7px 0 6px;font-size:12px;color:rgba(255,255,255,.68);z-index:1;pointer-events:none;transition:none;overflow:visible}.ikonNav{display:flex;justify-content:center;margin-bottom:3px;will-change:transform}.ikonNav svg{width:27px;height:27px;overflow:visible;stroke:none}
+.nav .bentuk{fill:#fff;opacity:calc(.45 + var(--dekat)*.55)}.nav .gradasi{fill:url(#gradNav);opacity:var(--dekat)}.nav .kilau{fill:#fff;opacity:calc(var(--dekat)*.85)}.nav button.aktif{color:#fff;font-weight:700}
+#lapisanMenu{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.45);backdrop-filter:blur(4px);opacity:0;pointer-events:none;transition:.4s}#lapisanMenu.tampil{opacity:1;pointer-events:auto}
+.panelMenu{position:absolute;top:0;left:0;bottom:0;width:min(78vw,300px);padding:22px 16px;overflow-y:auto;scrollbar-width:none;transform:translateX(-105%);transition:transform .65s cubic-bezier(.22,1.2,.36,1);background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.02));border-right:1px solid rgba(255,255,255,.4);backdrop-filter:blur(8px)}
+#lapisanMenu.tampil .panelMenu{transform:none}.kepalaMenu{display:flex;align-items:center;gap:12px;margin-bottom:22px;text-align:left;width:100%}.fotoMenu{width:54px;height:54px;border-radius:50%;flex:none;background-size:cover;background-position:center;border:2px solid rgba(255,255,255,.6)}.kepalaMenu small{color:rgba(255,255,255,.65)}
+.itemMenu{display:flex;align-items:center;gap:13px;width:100%;text-align:left;padding:13px 14px;border-radius:18px;font-size:16px;font-weight:800;margin-bottom:9px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.26)}.itemMenu small{display:block;font-weight:500;font-size:13px;color:rgba(255,255,255,.6)}
+.ikonMenu{width:42px;height:42px;flex:none;border-radius:14px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.3)}
+.kepalaProfil{position:relative;text-align:center;margin-bottom:20px}.bannerProfil{position:absolute;inset:-18px -16px auto;height:200px;background-size:cover;background-position:center;filter:blur(26px);opacity:.45;-webkit-mask:linear-gradient(#000 55%,transparent);mask:linear-gradient(#000 55%,transparent)}.kepalaProfil>*{position:relative}
+.fotoProfil{width:148px;height:148px;border-radius:50%;margin:6px auto 16px;background-size:cover;background-position:center;border:2px solid rgba(255,255,255,.6);animation:putar 18s linear infinite}.namaProfil{font-size:28px;font-weight:900}.subProfil{color:rgba(255,255,255,.65);margin:5px 0 16px}.barisTombolProfil{display:flex;gap:9px;justify-content:center;flex-wrap:wrap}
+.kartuIdentitas{border-radius:30px;padding:24px 20px;text-align:center;margin-bottom:16px;position:relative;overflow:hidden}
+.kartuIdentitas::before{content:"";position:absolute;inset:-60px;background:radial-gradient(circle at 50% 0,rgba(255,255,255,.22),transparent 55%);pointer-events:none}
+.fotoPembuat{position:relative;width:132px;height:132px;border-radius:50%;margin:4px auto 16px;background-size:cover;background-position:center;border:2px solid rgba(255,255,255,.65);animation:putar 18s linear infinite}
+.lencanaPembuat{display:inline-block;padding:6px 13px;border-radius:99px;background:#fff;color:#111;font-size:11px;font-weight:900;letter-spacing:1.5px;margin-bottom:12px}
+.namaPembuat{font-size:29px;font-weight:900;line-height:1.15}.jabatanPembuat{color:rgba(255,255,255,.68);margin:7px 0 4px}.igPembuat{font-weight:800;color:#ffd166}
+.barisIdentitas{display:flex;justify-content:space-between;gap:16px;padding:14px 2px;border-bottom:1px solid rgba(255,255,255,.14);text-align:left}.barisIdentitas:last-child{border-bottom:none}.barisIdentitas span{color:rgba(255,255,255,.55)}.barisIdentitas b{text-align:right}
+.kataPembuat{border-radius:24px;padding:18px;line-height:1.75;margin-bottom:16px}.kataPembuat i{display:block;margin-top:12px;color:rgba(255,255,255,.6)}
+#layarPemutar{text-align:center}.atas{font-size:12px;letter-spacing:2px;color:rgba(255,255,255,.65)}#favorit.nyala svg{fill:#ff5da2;stroke:#ff5da2}
+.bungkusVinyl{position:relative;width:fit-content;margin:0 auto 16px;touch-action:pan-y;will-change:transform}.cover{position:relative;width:min(72vw,300px);height:min(72vw,300px);border-radius:50%;background-size:cover;background-position:center;border:2px solid rgba(255,255,255,.55);animation:putar 16s linear infinite;animation-play-state:paused}.cover.jalan{animation-play-state:running}
+.cover::before{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 6px,rgba(0,0,0,.18) 6px 7px)}.cover::after{content:"";position:absolute;left:50%;top:50%;width:26px;height:26px;border-radius:50%;background:#000;border:2px solid rgba(255,255,255,.7);transform:translate(-50%,-50%)}
+.jarumVinyl{position:absolute;top:-14px;right:-6px;width:110px;height:110px;transform-origin:88% 12%;transform:rotate(-24deg);transition:transform .8s;z-index:3}.jarumVinyl.nempel{transform:rotate(6deg)}.jarumVinyl svg{width:110px;height:110px;stroke:none}
+.gelombang{display:flex;align-items:center;justify-content:center;gap:3px;height:38px;margin-bottom:10px}.gelombang span{width:3px;height:4px;border-radius:99px;background:#fff}.judul{font-size:24px;font-weight:900}.penyanyi{color:rgba(255,255,255,.7);margin:4px 0 18px}
+input[type=range]{accent-color:#fff;height:28px;padding:0;border:none;background:none;margin:0}.waktu{display:flex;justify-content:space-between;font-size:12px;color:rgba(255,255,255,.65);margin-bottom:14px}
+.kontrol{display:flex;justify-content:center;align-items:center;gap:20px;margin-bottom:14px}.kecil{width:52px;height:52px;display:flex;align-items:center;justify-content:center}.kecil svg{width:32px;height:32px;fill:#fff;stroke:none}.play{width:72px;height:72px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center}.play svg{width:30px;height:30px;fill:#111;stroke:none}
+.modeBaris{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.mode{display:inline-flex;align-items:center;gap:7px;padding:10px 15px;border-radius:99px;font-size:13px;font-weight:800;background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.38)}
+.mode svg{width:17px;height:17px}.mode.aktif{background:linear-gradient(135deg,#fff,#d9fbe8);color:#111}.mode.aktif svg{stroke:#111}
+.kotakLirik{border-radius:24px;padding:18px;text-align:left;cursor:pointer}.barisLabel{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.labelLirik{font-size:13px;font-weight:800}
+#lompatReff{padding:8px 16px;border-radius:99px;font-size:13px;font-weight:900;background:#fff;color:#111;border:1px solid rgba(255,255,255,.6)}
+#lirik{position:relative;max-height:300px;overflow-y:auto;scrollbar-width:none;padding:110px 0}.barisLirik{position:relative;font-size:21px;font-weight:800;line-height:1.45;padding:8px 6px 8px 26px;opacity:.32;cursor:pointer}.barisLirik.sudah{opacity:.55}.barisLirik.nyala{opacity:1}.barisLirik.tersimpan::before{content:"♥";position:absolute;left:4px;color:#ff5da2}
+.kata{color:rgba(255,255,255,.38)}.sudah .kata{color:rgba(255,255,255,.72)}.kata.lewat,.kata.sekarang{color:#fff}.kata.sekarang{text-shadow:0 0 18px #fff}.lirikBiasa{line-height:1.6;white-space:pre-wrap}
+.ketuk{display:block;width:100%;padding:20px 0 6px;text-align:center;font-weight:700;color:rgba(255,255,255,.55)}.ketuk small{display:block;color:rgba(255,255,255,.34)}.isiTentang{display:none}.isiTentang.buka{display:block}.kotakTentang{margin-top:14px;border-radius:24px;padding:18px;text-align:left;line-height:1.75;white-space:pre-line}.barisTentang{display:flex;justify-content:space-between;gap:16px;margin-top:10px}.barisTentang span{color:rgba(255,255,255,.55)}
+#layarPenuh{position:fixed;inset:0;z-index:100;padding:10px 18px 18px;background:#000;display:flex;flex-direction:column;transform:translateY(102%);opacity:.4;transition:transform .58s cubic-bezier(.22,1,.36,1),opacity .45s;will-change:transform}
+#layarPenuh.tampil{transform:translateY(0);opacity:1}#layarPenuh.seret{transition:none}
+.kepalaPenuh{text-align:center;padding:8px 0 14px;touch-action:none;cursor:grab}
+.peganganLirik{width:68px;height:7px;border-radius:99px;background:rgba(255,255,255,.55);margin:0 auto 14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
+#judulPenuh{display:block;font-size:16px}.petunjukSwipe{display:block;margin-top:4px;font-size:12px;color:rgba(255,255,255,.45)}
+#wadahPenuh{flex:1;display:flex;min-height:0}#wadahPenuh .kotakLirik{flex:1;display:flex;flex-direction:column;cursor:default}#wadahPenuh #lirik{max-height:none;flex:1;padding:38vh 0}#wadahPenuh .barisLirik{font-size:26px;padding:12px 6px 12px 30px}
+#toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);padding:12px 18px;border-radius:99px;font-weight:800;opacity:0;transition:.3s;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.45);white-space:nowrap;z-index:220}#toast.tampil{opacity:1}
+#lapisanModal{position:fixed;inset:0;z-index:200;display:flex;align-items:flex-end;justify-content:center;padding:14px;background:rgba(0,0,0,.45);backdrop-filter:blur(4px);opacity:0;pointer-events:none;transition:.4s}#lapisanModal.tampil{opacity:1;pointer-events:auto}
+.lembarModal{width:min(100%,400px);max-height:82dvh;overflow-y:auto;scrollbar-width:none;border-radius:30px;padding:20px;background:linear-gradient(150deg,rgba(255,255,255,.1),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.42);backdrop-filter:blur(8px);transform:translateY(36px);opacity:0;transition:.55s}#lapisanModal.tampil .lembarModal{transform:none;opacity:1}
+.peganganModal{width:42px;height:5px;border-radius:99px;background:rgba(255,255,255,.35);margin:0 auto 16px}.judulModal{font-size:21px;font-weight:900;margin-bottom:6px}.pesanModal{font-size:14px;line-height:1.6;color:rgba(255,255,255,.72);margin-bottom:16px;white-space:pre-line}
+.daftarPilihanModal{display:flex;flex-direction:column;gap:9px;margin-bottom:16px}.pilihanModal{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:18px;text-align:left;font-size:16px;font-weight:800;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.28)}.pilihanModal .mini{width:44px;height:44px}.pilihanModal small{display:block;font-size:13px;color:rgba(255,255,255,.6)}
+.kisiSampul{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.pilihanSampul{text-align:center;font-size:11px;font-weight:700}.pilihanSampul .sampul{display:block;width:100%;aspect-ratio:1;border-radius:50%;background-size:cover;background-position:center;border:2px solid rgba(255,255,255,.45);margin-bottom:6px}
+.gambarModal{display:block;width:100%;border-radius:22px;border:1px solid rgba(255,255,255,.4);margin-bottom:16px}
+.barisTombolModal{display:flex;gap:10px}.tombolModal{flex:1;padding:15px;border-radius:99px;font-size:16px;font-weight:900}.tombolModal.batal{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.3)}.tombolModal.utama{background:#fff;color:#111}.tombolModal.bahaya{background:linear-gradient(90deg,#ff5da2,#a855f7)}
+</style></head><body>
+<svg width="0" height="0"><defs><linearGradient id="gradNav" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1ed760"/><stop offset="1" stop-color="#a855f7"/></linearGradient></defs></svg>
+<button id="island"><span id="islandSampul"></span><span id="islandJudul"></span><span id="islandEq"><span></span><span></span><span></span><span></span></span></button>
+<div id="piringanTerbang" class="sembunyi"><span id="piringanDalam"></span></div><div class="app">
+<div id="layarDashboard"><div class="atasDash"><div class="kiriAtas"><button class="tombolAtas" id="tombolMenu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="merek">Ayza</div></div><div class="ikonAtas"><button id="tombolRiwayat"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button><button id="tombolAcak"><svg viewBox="0 0 24 24"><path d="M4 7h4l8 10h4M4 17h4l2.5-3M13.5 10L16 7h4m-3-3 3 3-3 3m0 4 3 3-3 3"/></svg></button></div></div>
+<div class="barisSapaan"><div><div class="sapaan" id="sapaan"></div><div class="sub" id="subSapaan"></div></div><div class="jamBungkus"><div class="jam"><span class="piringanJam" id="piringanJam"></span><span class="jarum jJam" id="jarumJam"></span><span class="jarum jMenit" id="jarumMenit"></span><span class="jarum jDetik" id="jarumDetik"></span><span class="pusat"></span></div><div class="jamDigital"><span id="jamDigital"></span><small id="tanggalJam"></small></div></div></div>
+<button class="hero kaca" id="hero"><div class="heroLabel">✦ PILIHAN BUAT KAMU</div><div class="heroIsi"><span class="heroSampul" id="heroSampul"></span><span><span class="heroJudul" id="heroJudul"></span><div class="heroPenyanyi" id="heroPenyanyi"></div><span class="heroPlay">▶ Putar</span></span></div></button>
+<button class="tombolKangen kaca" id="tombolKangen">💭 Lagi kangen siapa?<small>Biar Ayza yang nebak lagunya buat malam ini</small></button>
+<div class="statistik"><div class="stat kaca"><b id="statPutar">0</b><span>Lagu selesai</span></div><div class="stat kaca"><b id="statMenit">0</b><span>Menit dengar</span></div><div class="stat kaca"><b id="statTeratas">-</b><span>Paling sering</span></div></div>
+<div id="judulKoleksi" class="sembunyi"><div class="sapaan">Koleksi Kamu</div><div class="sub">Yang kamu putar, favoritkan, dan simpan liriknya.</div></div>
+<div class="chipBaris"><button class="chip aktif" data-chip="semua">Semua</button><button class="chip" data-chip="favorit">♥ Favorit</button><button class="chip" data-chip="terakhir">Baru diputar</button><button class="chip" data-chip="lirik">Baris lirik</button></div>
+<div class="barisJudul"><div class="judulBagian">Playlist kamu</div><button class="tombolKecil" id="buatPlaylist">+ Buat</button></div><div class="geser" id="daftarPlaylist"></div>
+<div class="judulBagian">Piringan favoritmu</div><div class="geser" id="unggulan"></div><div class="judulBagian" id="labelDaftar">Semua lagu</div><div id="daftar"></div></div>
+<div id="layarPlaylist" class="sembunyi"><div class="barisAtas"><button class="tombolAtas" id="kembaliPlaylist"><svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button><div class="atas" id="labelPlaylist">PLAYLIST</div><span style="width:42px"></span></div>
+<div class="kepalaPlaylist"><div class="tumpukBesar" id="tumpukBesar"></div><div class="namaBesar" id="namaPlaylist"></div><div class="sub" id="infoPlaylist"></div></div>
+<div class="barisAksi"><button class="aksi utama" id="putarPlaylist">▶ Putar semua</button><button class="aksi" id="acakPlaylist">Acak</button></div>
+<div class="barisJudul"><div class="judulBagian">Isi playlist</div><button class="tombolKecil" id="tambahKePlaylist">+ Tambah lagu</button></div><div id="daftarIsiPlaylist"></div></div>
+<div id="layarCari" class="sembunyi"><div class="sapaan">Cari lagu</div><div class="sub">Judul, penyanyi, atau potongan lirik yang kamu ingat.</div><input class="cari" id="cari" type="search" placeholder="Judul atau potongan lirik..."><div id="hasilCari"></div></div>
+<div id="layarProfil" class="sembunyi"><div class="barisAtas"><button class="tombolAtas" id="kembaliProfil"><svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button><div class="atas">PROFIL</div><button class="tombolAtas" id="menuDariProfil"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
+<div class="kepalaProfil"><div class="bannerProfil" id="banner"></div><div class="fotoProfil" id="foto"></div><div class="namaProfil" id="namaProfil"></div><div class="subProfil" id="subProfil"></div>
+<div class="barisTombolProfil"><button class="tombolKecil" id="editNama">Edit nama</button><button class="tombolKecil" id="gantiFoto">Ganti foto</button><button class="tombolKecil" id="fotoDariSampul">Foto dari sampul</button><button class="tombolKecil" id="sampulHarian">Sampul hari ini</button></div></div>
+<input type="file" id="inputFoto" accept="image/*" class="sembunyi">
+<div class="statistik"><div class="stat kaca"><b id="profilPutar">0</b><span>Lagu selesai</span></div><div class="stat kaca"><b id="profilMenit">0</b><span>Menit dengar</span></div><div class="stat kaca"><b id="profilTeratas">-</b><span>Paling sering</span></div></div>
+<div class="judulBagian">Lagu favoritmu</div><div id="profilFavorit"></div><div class="judulBagian">Baru diputar</div><div id="profilRiwayat"></div><div class="judulBagian">Playlist kamu</div><div class="geser" id="profilPlaylist"></div>
+<div class="judulBagian">Baris lirik yang kamu simpan</div><div id="profilLirik"></div><div class="judulBagian">Catatanmu</div><div id="profilCatatan"></div></div>
+<div id="layarPengaturan" class="sembunyi"><div class="barisAtas"><button class="tombolAtas" id="kembaliPengaturan"><svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button><div class="atas">PENGATURAN</div><span style="width:42px"></span></div>
+<div class="sapaan">Pengaturan</div><div class="sub">Tentang aplikasi ini dan orang di baliknya.</div>
+<button class="itemMenu" id="bukaPembuat"><span class="ikonMenu"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span><span>Pembuat aplikasi<small>Kenalan sama yang bikin Ayza</small></span><span style="margin-left:auto">›</span></button>
+<button class="itemMenu" id="versiAplikasi"><span class="ikonMenu"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span><span>Versi aplikasi<small>Ayza 1.0, edisi galau dibungkus kaca</small></span></button></div>
+<div id="layarPembuat" class="sembunyi"><div class="barisAtas"><button class="tombolAtas" id="kembaliPembuat"><svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button><div class="atas">PEMBUAT APLIKASI</div><span style="width:42px"></span></div>
+<div class="kartuIdentitas kaca"><div class="fotoPembuat" id="fotoPembuat"></div><span class="lencanaPembuat">✦ PEMBUAT AYZA</span><div class="namaPembuat">Syaddad Gharazimi</div><div class="jabatanPembuat">Pembuat, perancang, sekaligus kurator lagu galau</div><div class="igPembuat">@rataa_a123</div></div>
+<div class="kotakTentang kaca" style="margin:0 0 16px"><div class="barisIdentitas"><span>Nama</span><b>Syaddad Gharazimi</b></div><div class="barisIdentitas"><span>Nama panggilan</span><b>Syaddad</b></div><div class="barisIdentitas"><span>Instagram</span><b>@rataa_a123</b></div><div class="barisIdentitas"><span>Jabatan</span><b>CEO Ayza (sendirian)</b></div><div class="barisIdentitas"><span>Bagian</span><b>Semua bagian</b></div><div class="barisIdentitas"><span>Keahlian</span><b>Bikin aplikasi sambil galau</b></div><div class="barisIdentitas"><span>Playlist andalan</span><b>Galau Berat</b></div><div class="barisIdentitas"><span>Status</span><b>Masih memutar lagu yang sama</b></div></div>
+<div class="kataPembuat kaca">Ayza kubuat buat menemani hari-hari yang rasanya berat, terutama malam-malam yang isinya cuma kepikiran orang yang sama. Semua lagu, piringan yang muter, lirik yang menyala, sampai gelombang di pinggir piringan itu kupilih satu-satu biar galau pun tetap estetik.<i>Kalau kamu lagi sedih, putar satu lagu. Kalau masih sedih, putar lagi. Itu memang fungsi aplikasi ini.</i><i style="text-align:right">— Syaddad, pembuat Ayza</i></div>
+<button class="tombolPutih" id="putarFavoritPembuat">▶ Putar lagu favorit pembuat</button></div>
+<div id="layarPemutar" class="sembunyi"><div class="barisAtas"><button class="tombolAtas" id="kembali"><svg viewBox="0 0 24 24"><path d="m6 10 6 6 6-6"/></svg></button><div class="atas">SEDANG DIPUTAR</div><button class="tombolAtas" id="favorit"><svg viewBox="0 0 24 24"><path d="M12 20.5S3.5 15 3.5 9.3A4.6 4.6 0 0 1 12 6a4.6 4.6 0 0 1 8.5 3.3c0 5.7-8.5 11.2-8.5 11.2z"/></svg></button></div>
+<div class="bungkusVinyl" id="bungkusVinyl"><div class="cover" id="cover"></div><div class="jarumVinyl" id="jarumVinyl"><svg viewBox="0 0 110 110"><circle cx="97" cy="13" r="11" fill="rgba(255,255,255,.16)" stroke="rgba(255,255,255,.65)"/><path d="M97 13 L46 74" stroke="#fff" stroke-width="5" stroke-linecap="round"/><rect x="34" y="70" width="22" height="12" rx="4" fill="#fff" transform="rotate(50 45 76)"/></svg></div></div>
+<div class="gelombang" id="gelombang"></div><div class="judul" id="judul"></div><div class="penyanyi" id="penyanyi"></div>
+<input type="range" id="geser" value="0" min="0" max="100"><div class="waktu"><span id="sekarang">0:00</span><span id="total">0:00</span></div>
+<div class="kontrol"><button class="kecil" id="mundur"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9.5 12z"/></svg></button><button class="play" id="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button><button class="kecil" id="maju"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l10.5-7z"/></svg></button></div>
+<div class="modeBaris" id="modeBaris"></div>
+<div id="wadahLirik"><div class="kotakLirik kaca" id="kotakLirik"><div class="barisLabel"><span class="labelLirik">LIRIK</span><button id="lompatReff">⏭ Reff</button></div><div id="lirik">Pilih lagu dulu...</div></div></div>
+<button class="ketuk" id="tentangKetuk"><span>Tentang lagu ini</span><small>ketuk di sini</small></button>
+<div class="isiTentang" id="isiTentang"><div class="kotakTentang kaca"><p id="tentangIsi"></p><div class="barisTentang"><span>Pencipta</span><b id="tentangPencipta"></b></div><div class="barisTentang"><span>Penyanyi</span><b id="tentangPenyanyi"></b></div><div class="barisTentang"><span>Album</span><b id="tentangAlbum"></b></div></div></div>
+<button class="ketuk" id="catatanKetuk"><span>Catatanmu</span><small>ketuk di sini</small></button>
+<div class="isiTentang" id="kotakCatatan"><div class="kotakTentang kaca"><textarea id="isiCatatan" placeholder="Lagu ini ngingetin kamu sama apa?"></textarea><button class="tombolPutih" id="simpanCatatan">Simpan catatan</button></div></div>
+</div></div>
+<div id="lapisanMenu"><div class="panelMenu"><button class="kepalaMenu" id="kepalaMenu"><span class="fotoMenu" id="fotoMenu"></span><span><b id="namaMenu"></b><br><small>Ketuk buat buka profil</small></span></button><div id="isiMenu"></div></div></div>
+<div id="lapisanModal"><div class="lembarModal"><div class="peganganModal"></div><div class="judulModal" id="judulModal"></div><div class="pesanModal" id="pesanModal"></div><input id="inputModal" class="sembunyi"><div id="isiModal"></div><div class="barisTombolModal"><button class="tombolModal batal" id="batalModal">Batal</button><button class="tombolModal utama" id="okeModal">Oke</button></div></div></div>
+<div id="layarPenuh" class="sembunyi"><div class="kepalaPenuh" id="kepalaPenuh"><div class="peganganLirik"></div><b id="judulPenuh"></b><span class="petunjukSwipe">swipe ke bawah buat keluar</span></div><div id="wadahPenuh"></div></div>
+<div id="toast"></div>
+<div class="bawah"><div class="miniPlayer sembunyi" id="miniPlayer"><span id="gelombangMini"></span><span class="mini" id="miniSampul"></span><span class="info"><b id="miniJudul"></b><small id="miniPenyanyi"></small></span><button class="miniPlay" id="miniPlay"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button></div>
+<div class="nav" id="nav"><div class="penanda" id="penanda"></div></div></div>
+<audio id="audio" preload="none" crossorigin="anonymous"></audio><audio id="audio2" preload="none" crossorigin="anonymous"></audio>
+<script>
+const $=id=>document.getElementById(id),ambil=(k,b)=>{try{return JSON.parse(localStorage.getItem("pemutarKaca_"+k))??b}catch(e){return b}},simpan=(k,v)=>localStorage.setItem("pemutarKaca_"+k,JSON.stringify(v));
+const lagu=[["Sesi Potret","eńau feat. Ari Lesmana","rzyfj1"],["Serana","For Revenge","dtxxgo"],["Sempurna","Andra and The Backbone","ng840n"],["Seamin Tak Seiman","Mahen","1slo4y"],["Sadrah","For Revenge","tjwz6z"],["Rumah Singgah","Fabio Asher","3l1rl2"],["Pesan Terakhir","Lyodra","145v7i"],["Nanti Kita Seperti Ini","Batas Senja","nlzt4g"],["Monolog","Pamungkas","a1jr8m"],["Menjaga Hati","Yovie & Nuno","gjumwy"],["Menari-nari","Raim Laode","ijbhwc"],["Lesung Pipi","Raim Laode","4mttwh"],["Komang","Raim Laode","q9pbfp"],["Jangan Paksa Rindu (Beda)","Ifan Seventeen","xldf4p"],["Iqro'","Raim Laode","2i1z7g"],["Jentaka","For Revenge","1g1sx9"],["Sial","Mahalini","boifm1"],["Pura-Pura Lupa","Mahen","4twquw"],["Bertahan Terluka","Fabio Asher","hugn4p"],["Lantas","Juicy Luicy","qnupdt"],["Satu Bulan","Bernadya","0qeoag"],["Apa Mungkin","Bernadya","zvtc23"],["Kemarin","Seventeen","8xxd83"],["Dunia Yang Nanti","Raim Laode","0x6jet"],["Cemburu","Raim Laode","8vokg4"],["Suasana Rumah","Raim Laode","gnju5m"],["Salah","Raim Laode","kv9ukk"],["Gala Bunga Matahari","Sal Priadi","mz2hpo"],["Amin Paling Serius","Sal Priadi feat. Nadin Amizah","5of1cw"],["Bertaut","Nadin Amizah","1wsi0i"],["Sorai","Nadin Amizah","lyn2rj"],["Sampai Jadi Debu","Banda Neira","7nyp2r"],["Asmalibrasi","Soegi Bornean","i36vbc"],["Janji Suci","Yovie & Nuno","7dw5xn"],["Dia Milikku","Yovie & Nuno","qnxlcw"],["Kasih Putih","Glenn Fredly","43lvnf"],["Cinta Luar Biasa","Andmesh","puqd28"],["Lebih Indah","Adera","ssbjht"],["Teman Hidup","Tulus","imstza"],["Jatuh Suka","Tulus","rz66lq"],["Kisah Sempurna","Mahalini","9qeqrc"],["Melawan Restu","Mahalini","u168kb"],["Sang Dewi","Lyodra","s39hnk"],["Kita Usahakan Lagi","Batas Senja","pxdcvn"],["Untungnya, Hidup Harus Tetap Berjalan","Bernadya","e0r0js"],["Membasuh","Hindia feat. Rara Sekar","wxpce1"],["Deen Assalam","Sabyan","396diq"],["Ya Maulana","Sabyan","swbq8l"],["Ramadhan Tiba","Opick","m45u1u"],["Bila Waktu Tlah Berakhir","Opick","9buxli"],["Sajadah Panjang","Bimbo","qjrbi6"],["Manusia Kuat","Tulus","c7t465"],["Dunia Tipu-Tipu","Yura Yunita","qyqdp8"]].map(x=>({judul:x[0],penyanyi:x[1],src:"https://files.catbox.moe/"+x[2]+".mp3"}));
+const tentangLagu=[["Cuma bisa menyimpan orang yang disayang lewat potret, orangnya sudah pergi, yang tersisa cuma foto yang dilihat berulang-ulang tiap rindu datang.","eńau","Sesi Potret"],["Katanya sudah move on, tapi nyatanya belum. Hubungannya sudah lama selesai, tapi kenangannya muncul lagi tanpa diundang.","For Revenge","Serana"],["Hidup terasa lengkap bukan karena harta, tapi karena ada satu orang di sampingnya yang menggenggam tangannya waktu dia terjatuh.","Andra Ramadhan","The Backbone, 2007"],["Saling mencintai tapi terhalang beda keyakinan. Sama-sama berdoa dan mengucapkan amin, tapi dengan cara yang berbeda.","Mahen","Singel"],["Sadrah artinya pasrah. Fase terakhir patah hati, waktu seseorang akhirnya berhenti melawan kenyataan bahwa hubungannya harus selesai.","For Revenge","Singel"],["Selalu jadi tempat pulang sementara, tapi nggak pernah jadi tujuan akhir. Ada waktu dibutuhkan, ditinggal begitu orang itu membaik.","Fabio Asher","Singel"],["Kata-kata yang dititipkan sebelum benar-benar pergi. Bukan pesan marah, isinya titipan agar yang ditinggalkan tetap bahagia.","Lyodra","Singel"],["Harapan sederhana tentang menua bersama sampai rambut memutih, tetap saling menggenggam melewati susah dan senang.","Batas Senja","Singel"],["Monolog artinya bicara sendiri. Jatuh cinta sendirian, karena orang yang dicintai nggak pernah membalas dengan cara yang sama.","Pamungkas","Walk The Talk, 2018"],["Kesetiaan jarak jauh. Pasangannya pergi jauh, banyak godaan, tapi dia berjanji menjaga hatinya dan nggak berpaling.","Yovie Widianto","The Special One, 2007"],["Sisi Raim yang lagi bahagia-bahagianya. Jatuh cinta sampai rasanya pengin menari terus.","Raim Laode","Singel"],["Jatuh cinta karena hal kecil. Bukan karena dia sempurna, cuma karena lesung pipinya waktu tersenyum.","Raim Laode","Singel"],["Ditulis Raim khusus buat istrinya, Komang Ade Widiandari. Dia nggak bisa membayangkan hidup tanpa istrinya.","Raim Laode","Singel, 2022"],["Hubungannya sudah beda jalan, tapi rindunya masih dipaksa datang, padahal itu hanya menyakiti diri sendiri.","Ifan Seventeen","Singel"],["Iqro' artinya bacalah. Mengajak membaca tanda kebesaran Tuhan dan mengingat siapa pencipta semuanya.","Raim Laode","iqro', 2026"],["Jentaka artinya kemalangan. Kalau Serana dan Sadrah itu sedihnya patah hati, Jentaka ini marahnya.","Moch Boniex & Arief Ismail","Perayaan Patah Hati"],["Bertemu orang yang dikira cinta sejati, ternyata cuma cinta semu yang pergi tanpa pamit.","Mahalini, Andmesh & Kamga","fábula, 2023"],["Mantan datang lagi tapi sudah dengan orang lain. Yang bisa dilakukan cuma pura-pura lupa, padahal masih sakit banget.","Pika Iskandar","Singel, 2022"],["Bertahan di hubungan yang isinya cuma luka. Melepaskan terasa lebih menakutkan daripada bertahan.","Fabio Asher & Trakast","ASHER, 2023"],["Cinta segitiga dari posisi paling sakit: yang rahasia. Mencintai orang yang sudah punya pasangan.","Denis Ligia & Iqbal Siregar","Sentimental, 2020"],["Menghitung hari setelah putus. Sudah sebulan, tapi waktu berjalan lambat dan tiap tanggal mengingatkan lagi.","Bernadya","EP Terlintas, 2023"],["Setelah putus, fase menyalahkan diri sendiri. Apa mungkin aku yang kurang sampai dia memilih pergi.","Bernadya","Singel, 2022"],["Awalnya lagu kehilangan orang tersayang, lalu benar-benar terjadi pada Seventeen sendiri waktu tsunami Selat Sunda 2018.","Herman Sikumbang","Pantang Mundur, 2016"],["Bertemu lagi dengan cinta lama, tapi waktunya salah. Cuma bisa berdoa semoga di dunia yang nanti dipertemukan lagi.","Raim Laode dkk","Singel, 2018"],["Cemburu melihat orang yang disuka dekat orang lain, tapi nggak punya hak melarang karena statusnya bukan siapa-siapa.","Raim Laode","Singel, 2018"],["Rindu kampung halaman. Bukan cuma tempatnya, tapi suasananya dan rasa aman yang cuma ada di rumah.","Raim Laode","Singel, 2019"],["Penyesalan datang terlambat. Dia menyadari dirinya sendiri yang salah, tapi orang itu sudah pergi.","Raim Laode & Elifas Sonaru","Singel, 2019"],["Rindu pada orang yang sudah meninggal. Kalau dia bisa mampir lagi sebentar, jadilah bunga matahari.","Sal Priadi","MARKERS AND SUCH PENS FLASHDISKS, 2024"],["Dua orang dari latar berbeda saling mendoakan dengan amin paling serius, tanpa memaksa menyamakan keyakinan.","Sal Priadi","Berhati, 2020"],["Ikatan ibu dan anak. Banyak hal dalam diri Nadin berasal dari ibunya, dan ikatan itu nggak putus sampai maut memisahkan.","Nadin Amizah","Selamat Ulang Tahun, 2020"],["Sorai artinya bersorak. Nadin memakainya untuk perpisahan, karena perpisahan yang ikhlas layak disyukuri.","Nadin Amizah","Singel, 2020"],["Terinspirasi opa oma Ananda Badudu yang setia sampai tua. Cinta yang menemani sampai jadi debu.","Ananda Badudu","Yang Patah Tumbuh, 2016"],["Asmalibrasi gabungan asmara dan kalibrasi. Dua hati yang akhirnya satu frekuensi dan siap menuju pernikahan.","Soegi Bornean","Atma, 2020"],["Lagu lamaran. Seorang pria menyatakan niat mempersunting kekasihnya, untuk pertama dan terakhir.","Yovie Widianto","The Special One, 2007"],["Persaingan dua pria memperebutkan perempuan yang sama. Masing-masing merasa dialah yang lebih dulu diberi pertanda.","Yovie Widianto","The Special One, 2007"],["Cinta murni tanpa syarat. Memberi tulus tanpa mengharap balasan, tanpa ego ingin memiliki.","Yovie Widianto","Kembali, 2000"],["Pria biasa yang merasa nggak punya apa-apa, ragu mengungkapkan cinta pada perempuan yang jauh di atasnya.","Faisal Resi","Cinta Luar Biasa, 2018"],["Sudah menutup pintu hati rapat-rapat karena pernah terluka, lalu datang belahan jiwa yang mengubah segalanya.","Adera","Lebih Indah, 2011"],["Ajakan jadi teman menjalani hidup. Bukan cuma pacar, tapi teman menghadapi dunia berdua sampai tua.","Tulus","Tulus, 2011"],["Fase awal ketertarikan. Kagum diam-diam, nggak berdaya tiap ketemu, sampai berani mengakui ini sudah jatuh suka.","Tulus & Petra Sihombing","Manusia, 2022"],["Terjebak masa lalu kelam sampai mati rasa, lalu hadir orang pertama yang sabar menyembuhkan luka.","Mahalini dkk","fábula, 2023"],["Sudah dipertahankan, sudah didoakan, sudah diperjuangkan, tapi tetap nggak mampu melawan restu orang tua.","Mahalini dkk","fábula, 2023"],["Perempuan terluka yang menutup hati, lalu menemukan cinta yang memperlakukannya seperti dewi.","Andi Rianto & Titi DJ","Singel, 2022"],["Menabung untuk menikah, enam tahun belum diberi keturunan, ekonomi belum stabil. Semuanya dirangkum jadi kita usahakan lagi.","Masitong","Singel, 2025"],["Setahun lalu dijauhkan dari orang yang ternyata bukan takdirnya. Setelah setahun dia sadar itu yang terbaik.","Bernadya","Sialnya, Hidup Harus Tetap Berjalan, 2024"],["Belajar memberi, mengasihi, memaafkan tanpa menagih balasan. Kebaikan bukan utang yang wajib dibayar orang lain.","Baskara Putra","Singel"],["Deen Assalam artinya agama yang damai. Mengajak menyebarkan kedamaian dan kasih sayang.","Sabyan","Singel, 2018"],["Doa manusia yang mengakui kelemahan dan dosanya, hanya bisa bersandar kepada Tuhan.","Sabyan","Singel"],["Penyambut bulan puasa yang hampir selalu terdengar tiap tahun. Kegembiraan menyambut bulan penuh berkah.","Opick","Istighfar, 2005"],["Hidup ini sementara, semua akan ditinggalkan, dan kita kembali kepada Tuhan membawa amal saja.","Opick","Istighfar, 2005"],["Puisi Taufiq Ismail yang dinyanyikan Bimbo. Sajadah panjang adalah metafora perjalanan hidup dari lahir sampai mati.","Taufiq Ismail","Singel"],["Terlihat tangguh di luar, padahal di dalam rapuh dan hampir menyerah. Dia terus berjalan karena keadaan memaksanya kuat.","Tulus","Gajah, 2014"],["Sindiran halus buat orang yang pura-pura baik di depan, manis di mulut, tapi menyimpan maksud lain di belakang.","Yura Yunita & Donne Maula","Tutur Batin, 2021"]];
+const favorit=new Set(ambil("favorit",[])),playlist=ambil("playlist",[]),statistik=ambil("statistik",{putar:{},detik:0}),dihapus=new Set(ambil("laguDihapus",[])),catatan=ambil("catatan",{}),lirikFavorit=ambil("lirikFavorit",[]),antrean=[],tentangTerbuka=new Set(),catatanTerbuka=new Set();
+let riwayat=ambil("riwayat",[]),profil=ambil("profil",{nama:"Ayza",foto:"",sampul:52,harian:true}),i=0,terpasang=-1,mode="semua",koleksi=false,acak=false,ulang=0,geserLirik=.7,playlistAktif=-1,kecepatan=1,hero=new Date().getDate()%lagu.length,timerId=null,sedangTerbang=false,modePiringanTerakhir=false;
+const sampul=new Array(lagu.length).fill(null),warna=["linear-gradient(135deg,#ff5da2,#ffb347)","linear-gradient(135deg,#00b7ff,#7c4dff)","linear-gradient(135deg,#00ffa3,#00b7ff)","linear-gradient(135deg,#7c4dff,#ff5da2)"];
+let audio=$("audio"),cadangan=$("audio2"),cross=false,crossKe=-1,toastT;
+const toast=p=>{$("toast").textContent=p;$("toast").classList.add("tampil");clearTimeout(toastT);toastT=setTimeout(()=>$("toast").classList.remove("tampil"),2200)};
+const ikon={acak:'<path d="M4 7h4l8 10h4M4 17h4l2.5-3M13.5 10L16 7h4m-3-3 3 3-3 3m0 4 3 3-3 3"/>',ulang:'<path d="M17 3.5 20.5 7 17 10.5M20.5 7H8a4.5 4.5 0 0 0-4.5 4.5m3.5 9L3.5 17 7 13.5M3.5 17H16a4.5 4.5 0 0 0 4.5-4.5"/>',cepat:'<path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5z"/>',tambah:'<path d="M4 6h11M4 11h11M4 16h7m10.5-2v7M14 17.5h7"/>',bulan:'<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',antre:'<path d="M4 6h13M4 12h13M4 18h8m-8-3 5 3-5 3z"/>',kartu:'<rect x="4" y="3" width="16" height="18" rx="3"/><circle cx="12" cy="10" r="3.2"/><path d="M7.5 18h9"/>',bass:'<path d="M4 9v6h4l5 4V5L8 9H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',hujan:'<path d="M7 15a4.5 4.5 0 1 1 .8-8.9A5.5 5.5 0 0 1 18.5 8 3.8 3.8 0 0 1 17.5 15zM8 18l-1 3M12.5 18l-1 3M17 18l-1 3"/>',profil:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',lirik:'<path d="M5 4h14v13H9l-4 3zM9 9h6M9 13h4"/>',catat:'<path d="M6 3h9l4 4v14H6zM9 12h6M9 16h6"/>',stat:'<path d="M5 20V10M12 20V4M19 20v-8"/>',timer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',atur:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>'};
+const svgIkon=n=>'<svg viewBox="0 0 24 24">'+ikon[n]+'</svg>';
+$("modeBaris").innerHTML=[["modeAcak","acak","Acak"],["modeUlang","ulang",'<span id="labelUlang">Ulang</span>'],["kecepatan","cepat",'<span id="labelKecepatan">1x</span>'],["masukPlaylist","tambah","Playlist"],["timerTidur","bulan",'<span id="labelTimer">Timer tidur</span>'],["lihatAntrean","antre",'<span id="labelAntrean">Antrean</span>'],["kartuLagu","kartu","Kartu"],["modeBass","bass","Bass"],["modeHujan","hujan","Hujan"]].map(x=>'<button class="mode" id="'+x[0]+'">'+svgIkon(x[1])+"<span>"+x[2]+"</span></button>").join("");
+$("isiMenu").innerHTML=[["profil","profil","Profil","Foto, nama, dan statistikmu"],["playlist","antre","Playlist kamu","Semua playlist buatanmu"],["lirik","lirik","Baris lirik favorit","Baris yang kena di kamu"],["catatan","catat","Catatanmu","Catatan di tiap lagu"],["statistik","stat","Statistik dengar","Seberapa jauh kamu mendengar"],["timer","timer","Timer tidur","Berhenti sendiri nanti"],["pengaturan","atur","Pengaturan","Tentang aplikasi dan pembuatnya"]].map(x=>'<button class="itemMenu" data-menu="'+x[0]+'"><span class="ikonMenu">'+svgIkon(x[1])+"</span><span>"+x[2]+"<small>"+x[3]+"</small></span></button>").join("");
+const navIkon=['<path class="bentuk" d="M12 2.6 21 10.2c.5.4.5 1.3-.3 1.3H19v8.3c0 .8-.5 1.3-1.3 1.3h-3.4c-.8 0-1.3-.5-1.3-1.3v-5.1c0-.8-.5-1.3-1.3-1.3h-1.4c-.8 0-1.3.5-1.3 1.3v5.1c0 .8-.5 1.3-1.3 1.3H4.3C3.5 21.1 3 20.6 3 19.8v-8.3H1.3c-.8 0-1.1-.9-.4-1.3z"/>','<path class="bentuk" fill-rule="evenodd" d="M10.8 2.8a8 8 0 1 0 4.4 14.3l4.4 4.4a1.7 1.7 0 0 0 2.4-2.4l-4.4-4.4a8 8 0 0 0-6.8-11.9zm0 2.8a5.2 5.2 0 1 1 0 10.4 5.2 5.2 0 0 1 0-10.4z"/>','<rect class="bentuk" x="3" y="3.4" width="4" height="17.2" rx="1.6"/><rect class="bentuk" x="9" y="3.4" width="4" height="17.2" rx="1.6"/><rect class="bentuk" x="15.7" y="4.2" width="4" height="16.6" rx="1.6" transform="rotate(11 17.7 12.5)"/>'];
+$("nav").insertAdjacentHTML("beforeend",[["beranda","Beranda"],["cari","Cari"],["koleksi","Koleksi Kamu"]].map((x,n)=>'<button data-nav="'+x[0]+'"><span class="ikonNav"><svg viewBox="0 0 24 24">'+navIkon[n]+navIkon[n].replaceAll("bentuk","gradasi")+'<ellipse class="kilau" cx="8.4" cy="7.6" rx="2.4" ry="1.2" transform="rotate(-38 8.4 7.6)"/></svg></span><span class="labelNav">'+x[1]+"</span></button>").join(""));
+function modalAyza(o){return new Promise(selesai=>{$("judulModal").textContent=o.judul;$("pesanModal").textContent=o.pesan||"";$("pesanModal").classList.toggle("sembunyi",!o.pesan);const inp=$("inputModal");inp.classList.toggle("sembunyi",!o.input);if(o.input){inp.value=o.input.nilai||"";inp.placeholder=o.input.placeholder||""}const isi=$("isiModal");isi.innerHTML="";
+if(o.gambar){const img=document.createElement("img");img.className="gambarModal";img.src=o.gambar;isi.appendChild(img)}
+if(o.pilihan){const d=document.createElement("div");d.className=o.sampulPilihan?"kisiSampul":"daftarPilihanModal";o.pilihan.forEach(p=>{const b=document.createElement("button");b.className=o.sampulPilihan?"pilihanSampul":"pilihanModal";b.innerHTML=o.sampulPilihan?'<span class="sampul" data-s="'+p.nilai+'"></span>'+p.label:(p.sampul!==undefined?'<span class="mini" data-s="'+p.sampul+'"></span>':"")+"<span>"+p.label+(p.sub?"<small>"+p.sub+"</small>":"")+"</span>";b.querySelectorAll("[data-s]").forEach(el=>pasang(el,+el.dataset.s));b.onclick=()=>{tutup();selesai(p.nilai)};d.appendChild(b)});isi.appendChild(d)}
+const oke=$("okeModal");oke.textContent=o.tombolOke||"Oke";oke.className="tombolModal "+(o.bahaya?"bahaya":"utama");oke.onclick=()=>{tutup();selesai(o.input?inp.value.trim():true)};
+const batal=$("batalModal");batal.textContent=o.tombolBatal||"Batal";batal.onclick=()=>{tutup();selesai(null)};
+function tutup(){$("lapisanModal").classList.remove("tampil")}$("lapisanModal").onclick=e=>{if(e.target===$("lapisanModal")){tutup();selesai(null)}};$("lapisanModal").classList.add("tampil");if(o.input)setTimeout(()=>inp.focus(),350)})}
+const hari=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"],bulan=["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+function jam(){const k=new Date(),d=k.getSeconds()+k.getMilliseconds()/1000,m=k.getMinutes()+d/60,j=k.getHours()%12+m/60;$("jarumDetik").style.transform="rotate("+d*6+"deg)";$("jarumMenit").style.transform="rotate("+m*6+"deg)";$("jarumJam").style.transform="rotate("+j*30+"deg)";$("jamDigital").textContent=[k.getHours(),k.getMinutes(),k.getSeconds()].map(x=>String(x).padStart(2,"0")).join(":");$("tanggalJam").textContent=hari[k.getDay()]+", "+k.getDate()+" "+bulan[k.getMonth()];const h=k.getHours(),s=h<11?["Selamat pagi","Pagi-pagi sudah galau aja."]:h<15?["Selamat siang","Istirahat dulu, putar satu lagu."]:h<19?["Selamat sore","Senja memang enaknya pakai lagu."]:["Selamat malam","Koleksi galaumu, dibungkus kaca."];$("sapaan").textContent=s[0];$("subSapaan").textContent=s[1]}
+jam();setInterval(jam,100);$("heroJudul").textContent=lagu[hero].judul;$("heroPenyanyi").textContent=lagu[hero].penyanyi;
+function pasang(el,n){if(!el)return;if(sampul[n]){el.style.background="";el.style.backgroundImage="url('"+sampul[n]+"')"}else{el.style.backgroundImage="";el.style.background=warna[n%4]}}
+function perbaruiIsland(){const tampil=terpasang>-1&&$("layarPemutar").classList.contains("sembunyi");$("island").classList.toggle("tampil",tampil);if(terpasang>-1){$("islandJudul").textContent=lagu[i].judul;pasang($("islandSampul"),i)}}
+$("island").onclick=()=>{if(terpasang>-1)masukPemutarHalus()};
+var dataF=null;
+let hujanCtx=null,hujanGain=null,hujanNyala=false;
+function buatSuaraHujan(){hujanCtx=new(window.AudioContext||window.webkitAudioContext)();
+const buffer=hujanCtx.createBuffer(1,hujanCtx.sampleRate*2,hujanCtx.sampleRate),data=buffer.getChannelData(0);let terakhir=0;
+for(let n=0;n<data.length;n++){const putih=Math.random()*2-1;terakhir=(terakhir+.02*putih)/1.02;data[n]=(terakhir*3.2+putih*.12)*.55}
+const sumber=hujanCtx.createBufferSource();sumber.buffer=buffer;sumber.loop=true;
+const saring=hujanCtx.createBiquadFilter();saring.type="lowpass";saring.frequency.value=1400;
+const saring2=hujanCtx.createBiquadFilter();saring2.type="highpass";saring2.frequency.value=350;
+hujanGain=hujanCtx.createGain();hujanGain.gain.value=0;
+sumber.connect(saring).connect(saring2).connect(hujanGain).connect(hujanCtx.destination);sumber.start()}
+function toggleHujan(){if(!hujanCtx)buatSuaraHujan();hujanCtx.resume();hujanNyala=!hujanNyala;
+$("modeHujan").classList.toggle("aktif",hujanNyala);const t=hujanCtx.currentTime;
+hujanGain.gain.cancelScheduledValues(t);hujanGain.gain.setValueAtTime(hujanGain.gain.value,t);
+hujanGain.gain.linearRampToValueAtTime(hujanNyala?.16:0,t+1.2);
+toast(hujanNyala?"Mode hujan nyala 🌧":"Mode hujan mati");if(hujanNyala&&navigator.vibrate)navigator.vibrate(30)}
+let goyangTerakhir=0;
+window.addEventListener("devicemotion",e=>{const a=e.accelerationIncludingGravity;if(!a)return;
+const kekuatan=Math.abs(a.x)+Math.abs(a.y)+Math.abs(a.z),sekarang=Date.now();
+if(kekuatan>42&&sekarang-goyangTerakhir>1600){goyangTerakhir=sekarang;let n;do{n=Math.floor(Math.random()*lagu.length)}while(dihapus.has(n));
+if(navigator.vibrate)navigator.vibrate([40,60,40]);toast("🎲 "+lagu[n].judul);bukaPemutar(n)}});
+function fotoProfil(){const pakai=profil.harian===false?profil.sampul:hero;[$("foto"),$("fotoMenu"),$("fotoPembuat")].forEach(el=>{if(profil.foto)el.style.backgroundImage="url('"+profil.foto+"')";else pasang(el,pakai)});$("banner").style.backgroundImage=profil.foto?"url('"+profil.foto+"')":sampul[pakai]?"url('"+sampul[pakai]+"')":"";$("namaProfil").textContent=profil.nama;$("namaMenu").textContent=profil.nama;$("subProfil").textContent=favorit.size+" lagu favorit • "+playlist.length+" playlist • "+lirikFavorit.length+" baris lirik"+(profil.harian===false||profil.foto?"":" • sampul hari ini: "+lagu[hero].judul)}
+lagu.forEach((l,n)=>{const cb="sampul"+n;window[cb]=x=>{const c=(x.results||[])[0];if(c&&c.artworkUrl100){sampul[n]=c.artworkUrl100.replace("100x100","600x600");document.querySelectorAll('[data-cover="'+n+'"],[data-s="'+n+'"]').forEach(el=>pasang(el,n));if(n===hero)pasang($("heroSampul"),n);if(n===i){pasang($("cover"),n);pasang($("miniSampul"),n);pasang($("piringanJam"),n);perbaruiNotifikasi();perbaruiIsland()}if(n===hero||n===profil.sampul)fotoProfil()}delete window[cb]};const sk=document.createElement("script");sk.src="https://itunes.apple.com/search?term="+encodeURIComponent(l.penyanyi.split(" feat.")[0].replace("eńau","enau")+" "+l.judul.replace(" (Beda)",""))+"&entity=song&limit=1&country=ID&callback="+cb;document.body.appendChild(sk)});
+const isiP=p=>p.lagu.filter(n=>lagu[n]&&!dihapus.has(n)),rapikan=a=>[...new Set(a.filter(n=>lagu[n]&&!dihapus.has(n)))];
+const mood=()=>[{nama:"Galau Berat",ket:"Dari yang paling sering kamu putar",lagu:rapikan([...riwayat,...favorit,15,1,16]).slice(0,5)},{nama:"Senja",ket:"Buat sore yang pelan",lagu:rapikan([23,25,27,30,32,12,28])},{nama:"Pulang",ket:"Buat jalan pulang",lagu:rapikan([0,14,25,29,5,7])}];
+const playlistObj=()=>playlistAktif>=100?mood()[playlistAktif-100]:playlist[playlistAktif];
+const pengamat=new IntersectionObserver(es=>es.forEach(e=>{const el=e.target;if(e.isIntersecting){el.style.setProperty("--jeda",(el.dataset.jeda||0)+"ms");el.classList.add("tampil");clearTimeout(el._jedaT);el._jedaT=setTimeout(()=>el.style.setProperty("--jeda","0ms"),1250)}else{clearTimeout(el._jedaT);el.classList.remove("tampil")}}),{threshold:.06,rootMargin:"0px 0px -4% 0px"});
+function reveal(el,idx){el.classList.add("reveal");el.dataset.jeda=Math.min(idx||0,7)*55;requestAnimationFrame(()=>pengamat.observe(el));return el}
+function kartuPlaylist(p,attr,oto,tanpa,idx){const b=document.createElement("button");b.className="kartuPlaylist kaca";Object.assign(b.dataset,attr);let t="";isiP(p).slice(0,3).forEach(n=>t+='<span data-s="'+n+'"></span>');b.innerHTML=(oto?'<span class="labelOto">OTOMATIS</span>':tanpa?"":'<span class="hapusX" data-hapus-playlist="'+attr.playlist+'">×</span>')+'<span class="tumpuk">'+(t||"<span></span>")+"</span><b>"+p.nama+"</b><small style='display:block;color:rgba(255,255,255,.65)'>"+(oto?p.ket:isiP(p).length+" lagu")+"</small>";b.querySelectorAll("[data-s]").forEach(el=>pasang(el,+el.dataset.s));return reveal(b,idx)}
+function baris(n,u,jenis){const b=document.createElement("button"),aktif=n===terpasang,pos=antrean.indexOf(n);b.className="lagu kaca"+(aktif?" aktif":"");b.dataset.n=n;b.innerHTML='<span class="nomor">'+(aktif?'<span class="eq"><span></span><span></span><span></span></span>':u+1)+'</span><span class="mini" data-cover="'+n+'"></span><span class="info">'+lagu[n].judul+"<small>"+lagu[n].penyanyi+"</small></span>"+(pos>-1?'<span class="tandaAntre">Antre '+(pos+1)+"</span>":"")+(favorit.has(n)?"♥":"")+(jenis==="keluar"?'<span class="hapusLagu" data-keluar="'+n+'">×</span>':jenis==="tanpa"?"":'<span class="hapusLagu" data-hapus="'+n+'">×</span>');pasang(b.querySelector(".mini"),n);return reveal(b,u)}
+function kartuLirik(x,idx,hapus){const b=document.createElement("button");b.className="kartuLirik kaca";b.dataset.lirikSimpan=idx;b.innerHTML=(hapus?'<span class="hapusX" data-hapus-lirik="'+idx+'">×</span>':"")+'<span class="kutipan">“'+x.teks+'”</span><small>'+lagu[x.lagu].judul+" • "+lagu[x.lagu].penyanyi+"</small>";return reveal(b,idx)}
+function stat(a,b,c){$(a).textContent=Object.values(statistik.putar).reduce((x,y)=>x+y,0);$(b).textContent=Math.floor(statistik.detik/60);let t="-",m=0;Object.keys(statistik.putar).forEach(k=>{if(statistik.putar[k]>m&&lagu[k]){m=statistik.putar[k];t=lagu[k].judul}});$(c).textContent=t}
+const kosong='<div style="text-align:center;color:rgba(255,255,255,.65);padding:20px">Masih kosong.</div>';
+let hasilLirikCari=new Set(),cariTimer=null;
+function gambarSemua(){const u=$("unggulan");u.innerHTML="";lagu.forEach((l,n)=>{if(dihapus.has(n))return;const b=document.createElement("button");b.className="kartu";b.dataset.n=n;b.innerHTML='<span class="sampul" data-cover="'+n+'"></span><b>'+l.judul+"</b><small>"+l.penyanyi+"</small>";pasang(b.querySelector(".sampul"),n);u.appendChild(reveal(b,n))});
+const dp=$("daftarPlaylist");dp.innerHTML="";mood().forEach((p,x)=>dp.appendChild(kartuPlaylist(p,{mood:x},true,false,x)));playlist.forEach((p,x)=>dp.appendChild(kartuPlaylist(p,{playlist:x},false,false,x+3)));
+document.querySelectorAll(".chip").forEach(c=>c.classList.toggle("aktif",c.dataset.chip===mode));$("labelDaftar").textContent=mode==="favorit"?"Lagu favorit":mode==="terakhir"?"Baru diputar":mode==="lirik"?"Baris lirik favoritmu":koleksi?"Semua koleksimu":"Semua lagu";
+const d=$("daftar");d.innerHTML="";
+if(mode==="lirik"){if(!lirikFavorit.length)d.innerHTML=kosong;lirikFavorit.forEach((x,idx)=>{if(lagu[x.lagu])d.appendChild(kartuLirik(x,idx,true))})}
+else{let urutan=mode==="favorit"?[...favorit]:mode==="terakhir"?riwayat:koleksi?rapikan([...riwayat,...favorit,...lirikFavorit.map(x=>x.lagu)]):lagu.map((l,n)=>n);urutan=urutan.filter(n=>lagu[n]&&!dihapus.has(n));if(!urutan.length)d.innerHTML=kosong;urutan.forEach((n,x)=>d.appendChild(baris(n,x)))}
+const kata=$("cari").value.toLowerCase(),hc=$("hasilCari");hc.innerHTML="";lagu.map((l,n)=>n).filter(n=>!dihapus.has(n)&&(!kata||(lagu[n].judul+" "+lagu[n].penyanyi).toLowerCase().includes(kata)||hasilLirikCari.has(n)||lirikFavorit.some(x=>x.lagu===n&&x.teks.toLowerCase().includes(kata))||(tentangLagu[n]&&tentangLagu[n][0].toLowerCase().includes(kata)))).forEach((n,x)=>hc.appendChild(baris(n,x)));
+const p=playlistObj();if(p){const oto=playlistAktif>=100,isi=isiP(p);$("labelPlaylist").textContent=oto?"PLAYLIST OTOMATIS":"PLAYLIST";$("namaPlaylist").textContent=p.nama;$("infoPlaylist").textContent=(oto?p.ket+" • ":"")+isi.length+" lagu";$("tambahKePlaylist").style.display=oto?"none":"";const t=$("tumpukBesar");t.innerHTML="";(isi.length?isi.slice(0,3):[0,0,0]).forEach(n=>{const s=document.createElement("span");s.dataset.cover=n;pasang(s,n);t.appendChild(s)});const k=$("daftarIsiPlaylist");k.innerHTML=isi.length?"":kosong;isi.forEach((n,x)=>k.appendChild(baris(n,x,oto?"tanpa":"keluar")))}
+fotoProfil();stat("statPutar","statMenit","statTeratas");stat("profilPutar","profilMenit","profilTeratas");
+const pf=$("profilFavorit");pf.innerHTML="";[...favorit].slice(0,5).forEach((n,x)=>pf.appendChild(baris(n,x,"tanpa")));const pr=$("profilRiwayat");pr.innerHTML="";riwayat.slice(0,5).forEach((n,x)=>pr.appendChild(baris(n,x,"tanpa")));
+const pp=$("profilPlaylist");pp.innerHTML="";playlist.forEach((pl,x)=>pp.appendChild(kartuPlaylist(pl,{playlist:x},false,true,x)));
+const pl2=$("profilLirik");pl2.innerHTML="";lirikFavorit.slice(0,5).forEach((x,idx)=>{if(lagu[x.lagu])pl2.appendChild(kartuLirik(x,idx,false))});
+const pc=$("profilCatatan");pc.innerHTML="";Object.keys(catatan).filter(n=>catatan[n]&&lagu[n]).slice(0,5).forEach((n,x)=>{const b=document.createElement("button");b.className="kartuLirik kaca";b.dataset.n=n;b.innerHTML='<span class="kutipan">'+catatan[n]+'</span><small>'+lagu[n].judul+"</small>";pc.appendChild(reveal(b,x))});
+$("labelAntrean").textContent=antrean.length?"Antrean ("+antrean.length+")":"Antrean";pasang($("heroSampul"),hero);pasang($("piringanJam"),terpasang>-1?i:hero);perbaruiIsland()}
+$("cari").oninput=()=>{gambarSemua();clearTimeout(cariTimer);const kata=$("cari").value.trim();hasilLirikCari=new Set();if(kata.length<4)return;
+cariTimer=setTimeout(async()=>{try{const h=await(await fetch("https://lrclib.net/api/search?q="+encodeURIComponent(kata))).json();
+(h||[]).forEach(x=>{const n=lagu.findIndex(l=>l.judul.replace(" (Beda)","").toLowerCase()===(x.trackName||"").toLowerCase());if(n>-1)hasilLirikCari.add(n)});
+if($("cari").value.trim()===kata)gambarSemua()}catch(e){}},450)};
+  const batang=[];for(let n=0;n<37;n++){const el=document.createElement("span");$("gelombang").appendChild(el);batang.push(el)}
+const batangMini=[];for(let n=0;n<40;n++){const el=document.createElement("span");el.className="batangMini";el.style.transform="rotate("+(n*9)+"deg)";$("gelombangMini").appendChild(el);batangMini.push(el)}
+let konteks=null,analyser=null,filterBass=null,bassNyala=false;
+function siapkan(){try{if(!konteks){konteks=new(window.AudioContext||window.webkitAudioContext)();analyser=konteks.createAnalyser();analyser.fftSize=512;analyser.smoothingTimeConstant=.72;dataF=new Uint8Array(analyser.frequencyBinCount);
+filterBass=konteks.createBiquadFilter();filterBass.type="lowshelf";filterBass.frequency.value=220;filterBass.gain.value=bassNyala?13:0;
+const penekan=konteks.createDynamicsCompressor();penekan.threshold.value=-12;penekan.ratio.value=4;
+[$("audio"),$("audio2")].forEach(el=>konteks.createMediaElementSource(el).connect(filterBass));
+filterBass.connect(penekan);penekan.connect(analyser);analyser.connect(konteks.destination)}konteks.resume()}catch(e){}}
+const fmt=d=>isFinite(d)?Math.floor(d/60)+":"+String(Math.floor(d%60)).padStart(2,"0"):"0:00";
+const ikonPlay='<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',ikonJeda='<svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
+function perbaruiNotifikasi(){try{if(!("mediaSession" in navigator)||terpasang<0)return;
+navigator.mediaSession.metadata=new MediaMetadata({title:lagu[i].judul,artist:lagu[i].penyanyi,album:"Ayza",artwork:sampul[i]?[{src:sampul[i],sizes:"600x600",type:"image/jpeg"}]:[]});
+navigator.mediaSession.playbackState=audio.paused?"paused":"playing";
+navigator.mediaSession.setActionHandler("play",()=>{siapkan();audio.play()});
+navigator.mediaSession.setActionHandler("pause",()=>audio.pause());
+navigator.mediaSession.setActionHandler("nexttrack",()=>berikut());
+navigator.mediaSession.setActionHandler("previoustrack",()=>$("mundur").click());
+navigator.mediaSession.setActionHandler("seekto",d=>{if(d.seekTime!==undefined)audio.currentTime=d.seekTime});
+if(audio.duration&&isFinite(audio.duration))navigator.mediaSession.setPositionState({duration:audio.duration,playbackRate:audio.playbackRate,position:Math.min(audio.currentTime,audio.duration)});
+}catch(e){}}
+let hitungSimpan=0;
+setInterval(()=>{const bunyi=analyser&&!audio.paused&&audio.readyState>=3;if(bunyi)analyser.getByteFrequencyData(dataF);
+batang.forEach((el,n)=>{let t=4;if(bunyi){const jarak=Math.abs(n-18)/18,bin=Math.min(dataF.length-1,Math.max(1,Math.round(2*Math.pow(90,jarak))));t=4+Math.pow(dataF[bin]/255,1.35)*34}el.style.height=t+"px"});
+batangMini.forEach((el,n)=>{let t=5;if(bunyi){const cermin=n<=20?n:40-n,bin=Math.min(dataF.length-1,Math.max(1,Math.round(2*Math.pow(90,cermin/20))));t=5+Math.pow(dataF[bin]/255,1.3)*20}el.style.height=t+"px"});
+let level=0;if(bunyi){let jumlah=0;for(let n=2;n<70;n++)jumlah+=dataF[n];level=Math.min(1,jumlah/68/190)}
+$("miniPlayer").style.setProperty("--suara",level.toFixed(3));
+if(!audio.duration||audio.paused)return;$("geser").value=audio.currentTime/audio.duration*100;$("sekarang").textContent=fmt(audio.currentTime);statistik.detik+=.06;nyalaLirik();
+if(++hitungSimpan>=25){hitungSimpan=0;simpan("terakhirPutar",{i,waktu:audio.currentTime});perbaruiNotifikasi()}
+const sisa=audio.duration-audio.currentTime;
+if(!cross&&sisa<=4&&sisa>.2){const b=laguBerikut();if(b>-1&&b!==i){cross=true;crossKe=b;cadangan.src=lagu[b].src;cadangan.volume=0;cadangan.playbackRate=kecepatan;cadangan.play().catch(()=>cross=false)}}
+if(cross){const j=Math.min(1,Math.max(0,1-sisa/4));audio.volume=Math.cos(j*Math.PI/2);cadangan.volume=Math.sin(j*Math.PI/2);
+if(sisa<=.1){const lama=audio;audio=cadangan;cadangan=lama;audio.volume=1;cadangan.pause();cross=false;if(antrean[0]===crossKe)antrean.shift();i=crossKe;terpasang=i;riwayat=[i,...riwayat.filter(x=>x!==i)];simpan("riwayat",riwayat);tampilkan();ambilLirik(i)}}},60);
+let barisL=[],nyala=-1,tahanScrollSampai=0,scrollOtomatis=false;
+$("lirik").addEventListener("touchstart",()=>tahanScrollSampai=Date.now()+5000,{passive:true});
+$("lirik").addEventListener("scroll",()=>{if(!scrollOtomatis)tahanScrollSampai=Date.now()+4000},{passive:true});
+function lirikMini(teks){const el=$("miniPenyanyi");if(el.textContent===teks)return;el.classList.add("ganti");setTimeout(()=>{el.textContent=teks;el.classList.remove("ganti")},180)}
+async function ambilLirik(n){$("lirik").textContent="Mencari lirik...";barisL=[];nyala=-1;tahanScrollSampai=0;try{const h=await(await fetch("https://lrclib.net/api/search?track_name="+encodeURIComponent(lagu[n].judul.replace(" (Beda)",""))+"&artist_name="+encodeURIComponent(lagu[n].penyanyi.split(" feat.")[0]))).json();const c=(h||[]).find(x=>x.syncedLyrics||x.plainLyrics);if(!c)return $("lirik").textContent="Lirik nggak ketemu";
+if(c.syncedLyrics){$("lirik").innerHTML="";c.syncedLyrics.split("\n").forEach(s=>{const m=s.match(/\[(\d+):([\d.]+)\]\s*(.*)/);if(!m)return;const teks=m[3].trim()||"♪",d=document.createElement("div");d.className="barisLirik"+(lirikFavorit.some(x=>x.lagu===i&&x.teks===teks)?" tersimpan":"");const kata=teks.split(/\s+/),tot=kata.reduce((j,x)=>j+x.length+1,0);let terk=0;const kataEl=[];
+kata.forEach((x,idx)=>{const sp=document.createElement("span");sp.className="kata";sp.textContent=x;d.appendChild(sp);if(idx<kata.length-1)d.appendChild(document.createTextNode(" "));const mulai=terk/tot;terk+=x.length+1;kataEl.push({el:sp,mulai,selesai:terk/tot})});
+const w=+m[1]*60+ +m[2];d.onclick=()=>{if(!$("wadahPenuh").contains($("kotakLirik")))return;audio.currentTime=Math.max(0,w-geserLirik);tahanScrollSampai=0;const pos=lirikFavorit.findIndex(x=>x.lagu===i&&x.teks===teks);if(pos>-1){lirikFavorit.splice(pos,1);d.classList.remove("tersimpan")}else{lirikFavorit.unshift({lagu:i,teks});d.classList.add("tersimpan");toast("Baris lirik kesimpan")}simpan("lirikFavorit",lirikFavorit)};
+$("lirik").appendChild(d);barisL.push({w,el:d,kata:kataEl,teks})})}else $("lirik").innerHTML='<div class="lirikBiasa">'+c.plainLyrics+"</div>"}catch(e){$("lirik").textContent="Gagal ambil lirik"}}
+function nyalaLirik(){if(!barisL.length)return;const t=audio.currentTime+geserLirik;let aktif=-1;barisL.forEach((b,n)=>{if(t>=b.w)aktif=n});
+if(aktif!==nyala){barisL.forEach((b,n)=>{b.el.classList.toggle("nyala",n===aktif);b.el.classList.toggle("sudah",n<aktif)});nyala=aktif;
+if(aktif>-1){lirikMini(barisL[aktif].teks);
+if(Date.now()>tahanScrollSampai){const wadah=$("lirik"),el=barisL[aktif].el,tujuan=el.offsetTop-wadah.clientHeight/2+el.offsetHeight/2;
+if(Math.abs(wadah.scrollTop-tujuan)>24){scrollOtomatis=true;wadah.scrollTo({top:tujuan,behavior:"smooth"});setTimeout(()=>scrollOtomatis=false,650)}}}}
+if(aktif>-1){const mulai=barisL[aktif].w,akhir=barisL[aktif+1]?barisL[aktif+1].w:mulai+4,jalan=Math.min(1,Math.max(0,(t-mulai)/(akhir-mulai)));barisL[aktif].kata.forEach(k=>k.el.className="kata "+(jalan>=k.selesai?"lewat":jalan>=k.mulai?"sekarang":""))}}
+const semuaLayar=["layarDashboard","layarPlaylist","layarCari","layarProfil","layarPengaturan","layarPembuat","layarPemutar"];
+const posisiScroll={};
+function layarSaatIni(){return semuaLayar.find(id=>!$(id).classList.contains("sembunyi"))}
+function catatScroll(){const id=layarSaatIni();if(id)posisiScroll[id]=window.scrollY}
+function pulihkanScroll(id){const y=(id==="layarPemutar"||id==="layarCari")?0:(posisiScroll[id]||0);window.scrollTo(0,y);requestAnimationFrame(()=>window.scrollTo(0,y))}
+function layar(id){const sekarang=layarSaatIni();if(sekarang&&sekarang!==id)catatScroll();
+semuaLayar.forEach(x=>$(x).classList.add("sembunyi"));$(id).classList.remove("sembunyi");
+$("miniPlayer").classList.toggle("sembunyi",id==="layarPemutar"||terpasang<0);
+pulihkanScroll(id);perbaruiIsland();
+if(id==="layarPemutar"){const p=$("layarPemutar");p.classList.remove("masuk","keluar");void p.offsetWidth;p.classList.add("masuk")}}
+function sudutPutar(el){if(!el)return 0;const m=getComputedStyle(el).transform;if(!m||m==="none")return 0;const v=m.match(/matrix\(([^)]+)\)/);if(!v)return 0;const[a,b]=v[1].split(",").map(Number);let d=Math.atan2(b,a)*180/Math.PI;return d<0?d+360:d}
+function setelSudut(el,deg,durasi){const jalan=!document.body.classList.contains("jeda");el.style.animation="none";void el.offsetWidth;el.style.animation="";el.style.animationDelay=(-((deg%360+360)%360)/360*durasi)+"s";if(el.id==="cover")el.style.animationPlayState=jalan?"running":"paused"}
+function terbangkan(dari,ke,selesai,awal,elKe,durasiKe){const t=$("piringanTerbang"),dalam=$("piringanDalam");pasang(dalam,i);t.style.width=dari.width+"px";t.style.height=dari.height+"px";t.classList.remove("sembunyi");const akhir=awal+360/durasiKe*.48;
+const anim=t.animate([{transform:"translate3d("+dari.left+"px,"+dari.top+"px,0) scale(1)"},{transform:"translate3d("+ke.left+"px,"+ke.top+"px,0) scale("+(ke.width/dari.width)+")"}],{duration:480,easing:"cubic-bezier(.22,1,.36,1)",fill:"forwards"});
+const animPutar=dalam.animate([{transform:"rotate("+awal+"deg)"},{transform:"rotate("+akhir+"deg)"}],{duration:480,easing:"linear",fill:"forwards"});
+anim.onfinish=()=>{if(elKe)setelSudut(elKe,akhir,durasiKe);t.classList.add("sembunyi");anim.cancel();animPutar.cancel();selesai&&selesai()}}
+function masukPemutarHalus(){if(sedangTerbang)return;sedangTerbang=true;catatScroll();modePiringanTerakhir=$("miniPlayer").classList.contains("modePiringan");const elDari=$("miniSampul"),dari=elDari.getBoundingClientRect(),awal=sudutPutar(elDari);$("miniPlayer").style.opacity="0";layar("layarPemutar");$("bungkusVinyl").style.opacity="0";terbangkan(dari,$("cover").getBoundingClientRect(),()=>{$("bungkusVinyl").style.opacity="1";$("miniPlayer").style.opacity="";sedangTerbang=false},awal,$("cover"),16)}
+function keluarPemutar(tujuan){if(sedangTerbang)return;
+if($("layarPemutar").classList.contains("sembunyi")){layar(tujuan);return}
+sedangTerbang=true;const elDari=$("cover"),dari=elDari.getBoundingClientRect(),awal=sudutPutar(elDari),p=$("layarPemutar"),mp=$("miniPlayer");
+semuaLayar.filter(x=>x!=="layarPemutar").forEach(x=>$(x).classList.toggle("sembunyi",x!==tujuan));
+pulihkanScroll(tujuan);mp.classList.remove("sembunyi");let ke;
+if(modePiringanTerakhir){aturGeserMini();const r=mp.getBoundingClientRect();ke={left:r.left+r.width/2-28,top:r.top+(r.height-56)/2,width:56,height:56};mp.classList.remove("modePiringan");mp.classList.add("tanpaBlur")}
+else{mp.classList.remove("modePiringan");mp.classList.add("membuka");ke=$("miniSampul").getBoundingClientRect()}
+$("miniSampul").style.opacity="0";p.classList.remove("masuk");void p.offsetWidth;p.classList.add("keluar");$("bungkusVinyl").style.opacity="0";
+terbangkan(dari,ke,()=>{p.classList.remove("keluar");p.classList.add("sembunyi");$("bungkusVinyl").style.opacity="";sedangTerbang=false;pulihkanScroll(tujuan);perbaruiIsland();
+if(modePiringanTerakhir){$("miniSampul").style.transition="none";aturGeserMini();mp.classList.add("modePiringan");void mp.offsetWidth;$("miniSampul").style.transition="";$("miniSampul").style.opacity="1";$("gelombangMini").style.transition="opacity .3s";$("gelombangMini").style.opacity="1";setTimeout(()=>{$("gelombangMini").style.transition="";$("gelombangMini").style.opacity=""},700)}
+else{$("miniSampul").style.opacity="1";requestAnimationFrame(()=>requestAnimationFrame(()=>mp.classList.remove("membuka")))}},awal,$("miniSampul"),14)}
+function tampilkan(){$("judul").textContent=lagu[i].judul;$("penyanyi").textContent=lagu[i].penyanyi;$("miniJudul").textContent=lagu[i].judul;$("miniPenyanyi").textContent=lagu[i].penyanyi;$("judulPenuh").textContent=lagu[i].judul+" • "+lagu[i].penyanyi;$("favorit").classList.toggle("nyala",favorit.has(i));
+const t=tentangLagu[i];$("tentangIsi").textContent=t?t[0]:"";$("tentangPencipta").textContent=t?t[1]:lagu[i].penyanyi;$("tentangPenyanyi").textContent=lagu[i].penyanyi;$("tentangAlbum").textContent=t?t[2]:lagu[i].judul;
+$("isiTentang").classList.toggle("buka",tentangTerbuka.has(i));$("kotakCatatan").classList.toggle("buka",catatanTerbuka.has(i));
+$("isiCatatan").value=catatan[i]||"";pasang($("cover"),i);pasang($("miniSampul"),i);pasang($("piringanJam"),i);perbaruiNotifikasi();perbaruiIsland();setTimeout(gambarSemua,520)}
+function bukaPemutar(n,dari,elDari){siapkan();cross=false;catatScroll();modePiringanTerakhir=$("miniPlayer").classList.contains("modePiringan");const awal=sudutPutar(elDari);i=(n+lagu.length)%lagu.length;terpasang=i;layar("layarPemutar");riwayat=[i,...riwayat.filter(x=>x!==i)];simpan("riwayat",riwayat);tampilkan();audio.src=lagu[i].src;audio.volume=1;audio.playbackRate=kecepatan;audio.play().catch(()=>toast("Lagunya nggak bisa dimuat"));ambilLirik(i);
+if(dari&&!sedangTerbang){sedangTerbang=true;$("bungkusVinyl").style.opacity="0";terbangkan(dari,$("cover").getBoundingClientRect(),()=>{$("bungkusVinyl").style.opacity="1";sedangTerbang=false},awal,$("cover"),16)}}
+function laguBerikut(){if(ulang===2)return -1;if(antrean.length)return antrean[0];if(acak){let b;do{b=Math.floor(Math.random()*lagu.length)}while(dihapus.has(b));return b}let b=i+1;while(b<lagu.length&&dihapus.has(b))b++;return b<lagu.length?b:ulang===1?0:-1}
+function berikut(){if(ulang===2){audio.currentTime=0;audio.play();return}const b=laguBerikut();if(b<0)return audio.pause();if(antrean[0]===b)antrean.shift();bukaPemutar(b)}
+[$("audio"),$("audio2")].forEach(el=>{el.addEventListener("playing",()=>{if(el===audio){$("play").innerHTML=ikonJeda;$("miniPlay").innerHTML=ikonJeda;$("cover").classList.add("jalan");$("cover").style.animationPlayState="running";$("jarumVinyl").classList.add("nempel");document.body.classList.remove("jeda");perbaruiNotifikasi();perbaruiIsland()}});
+el.addEventListener("pause",()=>{if(el===audio){$("play").innerHTML=ikonPlay;$("miniPlay").innerHTML=ikonPlay;$("cover").classList.remove("jalan");$("cover").style.animationPlayState="paused";$("jarumVinyl").classList.remove("nempel");document.body.classList.add("jeda");simpan("statistik",statistik);if(terpasang>-1)simpan("terakhirPutar",{i,waktu:audio.currentTime});perbaruiNotifikasi();perbaruiIsland()}});
+el.addEventListener("loadedmetadata",()=>{if(el===audio){$("total").textContent=fmt(audio.duration);perbaruiNotifikasi()}});
+el.addEventListener("ended",()=>{if(el!==audio)return;statistik.putar[i]=(statistik.putar[i]||0)+1;simpan("statistik",statistik);if(!cross)berikut()})});
+let tahan,tahanBaru=false,awalX=0,awalY=0,bergerak=false,sentuhTombol=null;
+function lepasSentuh(){if(sentuhTombol)sentuhTombol.classList.remove("kena");sentuhTombol=null}
+document.addEventListener("pointerdown",e=>{if(e.target.closest("#nav,#kepalaPenuh,#bungkusVinyl"))return;awalX=e.clientX;awalY=e.clientY;bergerak=false;sentuhTombol=e.target.closest("button")||(e.target.closest("#miniPlayer")?$("miniPlayer"):null);
+if(sentuhTombol)sentuhTombol.classList.add("kena");
+const el=e.target.closest("[data-n]");if(el&&!e.target.closest("[data-hapus],[data-keluar]"))tahan=setTimeout(()=>{if(bergerak)return;tahanBaru=true;antrean.push(+el.dataset.n);gambarSemua();toast(lagu[+el.dataset.n].judul+" masuk antrean "+antrean.length)},650)});
+document.addEventListener("pointermove",e=>{if(Math.abs(e.clientX-awalX)>10||Math.abs(e.clientY-awalY)>10){bergerak=true;clearTimeout(tahan);lepasSentuh()}});
+document.addEventListener("pointerup",()=>{clearTimeout(tahan);lepasSentuh()});
+document.addEventListener("pointercancel",()=>{clearTimeout(tahan);lepasSentuh()});
+window.addEventListener("scroll",()=>{bergerak=true;clearTimeout(tahan);lepasSentuh()},{passive:true});
+document.addEventListener("click",async e=>{if(tahanBaru){tahanBaru=false;return}
+const hl=e.target.closest("[data-hapus-lirik]");if(hl){lirikFavorit.splice(+hl.dataset.hapusLirik,1);simpan("lirikFavorit",lirikFavorit);gambarSemua();return}
+const keluar=e.target.closest("[data-keluar]");if(keluar){playlist[playlistAktif].lagu=playlist[playlistAktif].lagu.filter(x=>x!==+keluar.dataset.keluar);simpan("playlist",playlist);gambarSemua();return}
+const hapus=e.target.closest("[data-hapus]");if(hapus){const n=+hapus.dataset.hapus;if(await modalAyza({judul:"Hapus lagu ini?",pesan:lagu[n].judul+" • "+lagu[n].penyanyi,tombolOke:"Hapus",bahaya:true})){dihapus.add(n);simpan("laguDihapus",[...dihapus]);gambarSemua()}return}
+const hp=e.target.closest("[data-hapus-playlist]");if(hp){const x=+hp.dataset.hapusPlaylist;if(await modalAyza({judul:"Hapus playlist ini?",pesan:playlist[x].nama,tombolOke:"Hapus",bahaya:true})){playlist.splice(x,1);simpan("playlist",playlist);gambarSemua()}return}
+const chip=e.target.closest("[data-chip]");if(chip){mode=chip.dataset.chip;gambarSemua();return}
+const ls=e.target.closest("[data-lirik-simpan]");if(ls){const x=lirikFavorit[+ls.dataset.lirikSimpan];if(x)bukaPemutar(x.lagu);return}
+const pl=e.target.closest("[data-playlist]");if(pl){playlistAktif=+pl.dataset.playlist;layar("layarPlaylist");gambarSemua();return}
+const md=e.target.closest("[data-mood]");if(md){playlistAktif=100+ +md.dataset.mood;layar("layarPlaylist");gambarSemua();return}
+const b=e.target.closest("[data-n]");if(b){const s=b.querySelector(".mini,.sampul");bukaPemutar(+b.dataset.n,s?s.getBoundingClientRect():null,s)}});
+$("hero").onclick=()=>bukaPemutar(hero,$("heroSampul").getBoundingClientRect(),$("heroSampul"));$("tombolAcak").onclick=()=>bukaPemutar(Math.floor(Math.random()*lagu.length));
+$("tombolKangen").onclick=async()=>{const jamSekarang=new Date().getHours();let kandidat,judulPesan;
+if(jamSekarang>=21||jamSekarang<4){kandidat=[1,0,4,15,5,20];judulPesan="Malam-malam begini, yang kepikiran biasanya yang itu-itu lagi."}
+else if(jamSekarang<11){kandidat=[44,45,46,47,14,28];judulPesan="Pagi ini kayaknya kamu butuh yang menenangkan dulu."}
+else if(jamSekarang<17){kandidat=[25,23,27,12,10,11];judulPesan="Siang-siang kangennya diam-diam ya."}
+else{kandidat=[23,25,27,30,7,32];judulPesan="Senja memang jamnya orang yang sama muncul lagi."}
+const sering=Object.keys(statistik.putar).map(Number).filter(n=>lagu[n]&&!dihapus.has(n)).sort((a,b)=>statistik.putar[b]-statistik.putar[a]);
+const pilihan=rapikan([...sering.slice(0,2),...kandidat,...favorit]);
+const n=pilihan[Math.floor(Math.random()*Math.min(4,pilihan.length))]??1;
+const ok=await modalAyza({judul:"💭 Lagi kangen siapa?",pesan:judulPesan+"\n\nTebakan Ayza malam ini: "+lagu[n].judul+" • "+lagu[n].penyanyi,tombolOke:"Putar tebakan ini"});
+if(ok)bukaPemutar(n)};
+$("tombolRiwayat").onclick=()=>{mode="terakhir";layar("layarDashboard");gambarSemua()};
+$("buatPlaylist").onclick=async()=>{const nama=await modalAyza({judul:"Playlist baru",input:{placeholder:"Nama playlist"},tombolOke:"Buat"});if(nama){playlist.push({nama,lagu:[]});simpan("playlist",playlist);gambarSemua()}};
+$("tambahKePlaylist").onclick=async()=>{const p=playlist[playlistAktif];if(!p)return;const n=await modalAyza({judul:"Tambah lagu",pilihan:lagu.map((l,x)=>x).filter(x=>!dihapus.has(x)&&!p.lagu.includes(x)).map(x=>({label:lagu[x].judul,sub:lagu[x].penyanyi,sampul:x,nilai:x}))});if(n!==null&&n!==undefined&&n!==true){p.lagu.push(n);simpan("playlist",playlist);gambarSemua()}};
+$("putarPlaylist").onclick=()=>{const isi=isiP(playlistObj());if(isi.length){antrean.length=0;antrean.push(...isi.slice(1));bukaPemutar(isi[0])}};
+$("acakPlaylist").onclick=()=>{const isi=isiP(playlistObj());if(isi.length){const a=[...isi].sort(()=>Math.random()-.5);antrean.length=0;antrean.push(...a.slice(1));bukaPemutar(a[0])}};
+$("tombolMenu").onclick=$("menuDariProfil").onclick=()=>$("lapisanMenu").classList.add("tampil");
+$("lapisanMenu").onclick=e=>{if(e.target===$("lapisanMenu"))$("lapisanMenu").classList.remove("tampil")};
+$("kepalaMenu").onclick=()=>{$("lapisanMenu").classList.remove("tampil");layar("layarProfil");gambarSemua()};
+$("bukaPembuat").onclick=()=>{fotoProfil();layar("layarPembuat")};
+$("kembaliPembuat").onclick=()=>layar("layarPengaturan");
+$("kembaliPengaturan").onclick=()=>layar("layarDashboard");
+$("versiAplikasi").onclick=()=>toast("Ayza 1.0, dibuat Syaddad");
+$("putarFavoritPembuat").onclick=()=>bukaPemutar(0);
+async function pilihTimer(){const m=await modalAyza({judul:"Timer tidur",pesan:"Musik mengecil pelan-pelan lalu berhenti setelah:",pilihan:[5,10,15,30,45,60].map(x=>({label:x+" menit",nilai:x})).concat([{label:"Matikan timer",nilai:0}])});if(m===null||m===true)return;clearTimeout(timerId);audio.volume=1;if(!m){$("labelTimer").textContent="Timer tidur";$("timerTidur").classList.remove("aktif");return}$("labelTimer").textContent="Timer "+m+"m";$("timerTidur").classList.add("aktif");
+timerId=setTimeout(()=>{const awalVolume=audio.volume;let langkah=0;const fade=setInterval(()=>{langkah++;audio.volume=Math.max(0,awalVolume*(1-langkah/40));
+if(langkah>=40){clearInterval(fade);audio.pause();audio.volume=1;$("labelTimer").textContent="Timer tidur";$("timerTidur").classList.remove("aktif");toast("Selamat tidur 🌙")}},250)},Math.max(0,m*60000-10000));
+toast("Fade out dalam "+m+" menit")}
+document.querySelectorAll("[data-menu]").forEach(b=>b.onclick=async()=>{$("lapisanMenu").classList.remove("tampil");const m=b.dataset.menu;
+if(m==="profil"||m==="catatan"){layar("layarProfil");gambarSemua()}else if(m==="playlist"){koleksi=false;mode="semua";layar("layarDashboard");gambarSemua()}else if(m==="lirik"){mode="lirik";layar("layarDashboard");gambarSemua()}else if(m==="pengaturan"){layar("layarPengaturan")}
+else if(m==="statistik")await modalAyza({judul:"Statistik dengar",pesan:"Lagu selesai: "+Object.values(statistik.putar).reduce((a,x)=>a+x,0)+"\nMenit dengar: "+Math.floor(statistik.detik/60)+"\nFavorit: "+favorit.size+"\nPlaylist: "+playlist.length});
+else if(m==="timer")pilihTimer()});
+$("kembali").onclick=()=>keluarPemutar("layarDashboard");$("kembaliProfil").onclick=()=>layar("layarDashboard");$("kembaliPlaylist").onclick=()=>layar("layarDashboard");
+$("editNama").onclick=async()=>{const nama=await modalAyza({judul:"Edit nama",input:{nilai:profil.nama,placeholder:"Nama kamu"},tombolOke:"Simpan"});if(nama){profil.nama=nama;simpan("profil",profil);fotoProfil()}};
+$("gantiFoto").onclick=()=>$("inputFoto").click();
+$("inputFoto").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{profil.foto=r.result;simpan("profil",profil);gambarSemua()};r.readAsDataURL(f)};
+$("fotoDariSampul").onclick=async()=>{const n=await modalAyza({judul:"Foto dari sampul",pilihan:lagu.map((l,x)=>({label:l.judul,nilai:x})),sampulPilihan:true});if(n!==null&&n!==undefined&&n!==true){profil.sampul=n;profil.foto="";profil.harian=false;simpan("profil",profil);gambarSemua()}};
+$("sampulHarian").onclick=()=>{profil.foto="";profil.harian=true;simpan("profil",profil);gambarSemua();toast("Sampul hari ini: "+lagu[hero].judul)};
+const putarJeda=()=>{siapkan();if(terpasang<0)return bukaPemutar(i);audio.paused?audio.play():audio.pause()};
+$("play").onclick=putarJeda;$("miniPlay").onclick=e=>{e.stopPropagation();putarJeda()};
+let ketukMini=null;
+function aturGeserMini(){const mp=$("miniPlayer");mp.style.setProperty("--geser",(mp.clientWidth/2-38)+"px")}
+$("miniPlayer").addEventListener("dblclick",e=>e.preventDefault());
+document.addEventListener("gesturestart",e=>e.preventDefault());
+$("miniPlayer").onclick=e=>{if(e.target.closest("#miniPlay"))return;if(ketukMini){clearTimeout(ketukMini);ketukMini=null;masukPemutarHalus();return}ketukMini=setTimeout(()=>{ketukMini=null;aturGeserMini();$("miniPlayer").classList.remove("tanpaBlur");$("miniPlayer").classList.toggle("modePiringan");modePiringanTerakhir=$("miniPlayer").classList.contains("modePiringan")},290)};
+window.addEventListener("resize",aturGeserMini);
+$("mundur").onclick=()=>{if(audio.currentTime>3)audio.currentTime=0;else{let b=i-1;while(b>=0&&dihapus.has(b))b--;bukaPemutar(b<0?lagu.length-1:b)}};
+$("maju").onclick=berikut;$("geser").oninput=e=>{if(audio.duration)audio.currentTime=e.target.value/100*audio.duration};
+$("modeAcak").onclick=()=>{acak=!acak;$("modeAcak").classList.toggle("aktif",acak)};
+$("modeUlang").onclick=()=>{ulang=(ulang+1)%3;$("labelUlang").textContent=["Ulang","Ulang semua","Ulang satu"][ulang];$("modeUlang").classList.toggle("aktif",ulang>0)};
+$("kecepatan").onclick=()=>{const d=[1,1.25,1.5,.75];kecepatan=d[(d.indexOf(kecepatan)+1)%d.length];audio.playbackRate=kecepatan;cadangan.playbackRate=kecepatan;$("labelKecepatan").textContent=kecepatan+"x";$("kecepatan").classList.toggle("aktif",kecepatan!==1);perbaruiNotifikasi()};
+$("masukPlaylist").onclick=async()=>{if(!playlist.length)return toast("Buat playlist dulu");const x=await modalAyza({judul:"Masuk playlist mana?",pilihan:playlist.map((p,n)=>({label:p.nama,sub:isiP(p).length+" lagu",nilai:n}))});if(x!==null&&x!==undefined&&x!==true){if(!playlist[x].lagu.includes(i))playlist[x].lagu.push(i);simpan("playlist",playlist);gambarSemua();toast("Masuk "+playlist[x].nama)}};
+$("timerTidur").onclick=pilihTimer;
+$("modeBass").onclick=()=>{siapkan();bassNyala=!bassNyala;$("modeBass").classList.toggle("aktif",bassNyala);
+if(filterBass&&konteks){const t=konteks.currentTime;filterBass.gain.cancelScheduledValues(t);filterBass.gain.setValueAtTime(filterBass.gain.value,t);filterBass.gain.linearRampToValueAtTime(bassNyala?13:0,t+.35)}
+toast(bassNyala?"Bass nyala 🔊":"Bass mati");if(bassNyala&&navigator.vibrate)navigator.vibrate(40)};
+$("modeHujan").onclick=toggleHujan;
+$("lihatAntrean").onclick=async()=>{if(!antrean.length)return toast("Antrean kosong");const x=await modalAyza({judul:"Antrean",pesan:"Ketuk buat lompat ke lagu itu.",pilihan:antrean.map((n,idx)=>({label:lagu[n].judul,sub:lagu[n].penyanyi,sampul:n,nilai:idx}))});if(x!==null&&x!==undefined&&x!==true){const n=antrean[x];antrean.splice(0,x+1);bukaPemutar(n)}};
+$("kartuLagu").onclick=()=>{toast("Bikin kartu...");
+const buat=(img)=>{const c=document.createElement("canvas");c.width=1080;c.height=1500;const x=c.getContext("2d");
+const kotak=(a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
+x.fillStyle="#160a24";x.fillRect(0,0,1080,1500);
+if(img){x.save();x.filter="blur(80px) brightness(.5) saturate(1.5)";x.drawImage(img,-320,-220,1720,1720);x.restore()}
+const ungu=x.createLinearGradient(0,0,1080,1500);ungu.addColorStop(0,"rgba(88,28,135,.55)");ungu.addColorStop(.55,"rgba(0,0,0,.25)");ungu.addColorStop(1,"rgba(190,24,93,.45)");x.fillStyle=ungu;x.fillRect(0,0,1080,1500);
+x.save();x.translate(540,750);x.rotate(-.5);
+for(let n=-6;n<7;n++){x.fillStyle=n%2?"rgba(255,255,255,.05)":"rgba(255,93,162,.07)";x.fillRect(n*150,-1100,64,2200)}
+x.restore();
+x.save();x.translate(540,690);x.rotate(-.065);
+x.shadowColor="rgba(0,0,0,.65)";x.shadowBlur=60;x.shadowOffsetY=30;
+kotak(-400,-560,800,1040,54);x.fillStyle="rgba(216,180,254,.20)";x.fill();x.shadowColor="transparent";
+x.strokeStyle="rgba(255,255,255,.55)";x.lineWidth=3;x.stroke();
+kotak(-400,-560,800,1040,54);const kilau=x.createLinearGradient(-400,-560,400,480);kilau.addColorStop(0,"rgba(255,255,255,.28)");kilau.addColorStop(.4,"rgba(255,255,255,0)");x.fillStyle=kilau;x.fill();
+x.textAlign="left";x.fillStyle="#fff";x.font="900 36px sans-serif";x.fillText("◉ Ayza",-340,-492);
+x.textAlign="right";x.fillStyle="rgba(255,255,255,.75)";x.font="900 36px sans-serif";x.fillText("•••",340,-492);
+x.save();x.beginPath();x.arc(268,-118,232,0,7);x.fillStyle="#0a0a0c";x.fill();x.clip();
+if(img){x.globalAlpha=.92;x.drawImage(img,36,-350,464,464);x.globalAlpha=1}
+for(let r=218;r>52;r-=16){x.beginPath();x.arc(268,-118,r,0,7);x.strokeStyle="rgba(0,0,0,.28)";x.lineWidth=5;x.stroke()}
+x.restore();
+x.beginPath();x.arc(268,-118,232,0,7);x.strokeStyle="rgba(255,255,255,.65)";x.lineWidth=3;x.stroke();
+x.beginPath();x.arc(268,-118,24,0,7);x.fillStyle="#050505";x.fill();x.strokeStyle="#fff";x.stroke();
+x.save();kotak(-340,-438,612,612,34);x.clip();
+if(img)x.drawImage(img,-340,-438,612,612);
+else{const g2=x.createLinearGradient(-340,-438,272,174);g2.addColorStop(0,"#ff5da2");g2.addColorStop(1,"#7c4dff");x.fillStyle=g2;x.fillRect(-340,-438,612,612)}
+x.restore();
+kotak(-340,-438,612,612,34);x.strokeStyle="rgba(255,255,255,.6)";x.lineWidth=3;x.stroke();
+x.textAlign="left";x.fillStyle="#fff";x.font="900 58px sans-serif";x.fillText(lagu[i].judul,-340,262,600);
+x.font="600 40px sans-serif";x.fillStyle="rgba(255,255,255,.78)";x.fillText(lagu[i].penyanyi,-340,320,600);
+x.textAlign="right";x.font="54px sans-serif";x.fillStyle=favorit.has(i)?"#ff5da2":"rgba(255,255,255,.85)";x.fillText(favorit.has(i)?"♥":"♡",340,292);
+const jalan=audio.duration?Math.min(1,audio.currentTime/audio.duration):0;
+kotak(-340,362,680,8,4);x.fillStyle="rgba(255,255,255,.35)";x.fill();
+kotak(-340,362,Math.max(14,680*jalan),8,4);x.fillStyle="#fff";x.fill();
+x.beginPath();x.arc(-340+680*jalan,366,13,0,7);x.fillStyle="#fff";x.fill();
+x.font="700 31px sans-serif";x.fillStyle="rgba(255,255,255,.78)";
+x.textAlign="left";x.fillText(fmt(audio.currentTime),-340,420);
+x.textAlign="right";x.fillText("-"+fmt(Math.max(0,(audio.duration||0)-audio.currentTime)),340,420);
+x.fillStyle="#fff";
+const segitiga=(cx,cy,arah)=>{x.beginPath();x.moveTo(cx+arah*26,cy);x.lineTo(cx-arah*20,cy-26);x.lineTo(cx-arah*20,cy+26);x.closePath();x.fill()};
+segitiga(-150,462,-1);x.fillRect(-196,436,9,52);
+x.fillRect(-24,432,17,60);x.fillRect(9,432,17,60);
+segitiga(150,462,1);x.fillRect(187,436,9,52);
+x.restore();
+const kutipan=catatan[i]||(nyala>-1&&barisL[nyala]?barisL[nyala].teks:"Koleksi galaumu, dibungkus kaca.");
+x.save();x.translate(540,1312);x.rotate(.035);
+x.shadowColor="rgba(0,0,0,.55)";x.shadowBlur=34;x.shadowOffsetY=16;
+kotak(-430,-72,860,144,40);x.fillStyle="rgba(10,10,16,.72)";x.fill();x.shadowColor="transparent";
+x.strokeStyle="rgba(255,209,102,.75)";x.lineWidth=2.5;x.stroke();
+x.textAlign="center";x.fillStyle="#ffd166";x.font="900 29px sans-serif";x.fillText("✦ BARIS YANG KENA ✦",0,-24);
+x.fillStyle="#fff";x.font="italic 700 39px sans-serif";x.fillText("“"+kutipan+"”",0,38,800);
+x.restore();
+x.textAlign="center";x.font="700 31px sans-serif";x.fillStyle="rgba(255,255,255,.66)";x.fillText("@rataa_a123",540,1452);
+c.toBlob(async blob=>{if(!blob)return toast("Kartunya gagal dibuat");
+const berkas=new File([blob],"ayza-"+lagu[i].judul+".png",{type:"image/png"});
+const url=URL.createObjectURL(blob);
+const pilihan=await modalAyza({judul:"Kartu lagu kamu",pesan:"Tekan lama gambarnya buat simpan, atau pakai tombol di bawah.",gambar:url,tombolOke:"Bagikan",tombolBatal:"Unduh"});
+if(pilihan===true){try{if(navigator.canShare&&navigator.canShare({files:[berkas]}))await navigator.share({files:[berkas],title:lagu[i].judul});
+else throw 0}catch(e){const a=document.createElement("a");a.href=url;a.download=berkas.name;a.click();toast("Kartu keunduh")}}
+else{const a=document.createElement("a");a.href=url;a.download=berkas.name;document.body.appendChild(a);a.click();a.remove();toast("Kartu keunduh, cek galeri / unduhan")}}, "image/png")};
+if(sampul[i]){const img=new Image();img.crossOrigin="anonymous";let beres=false;
+const jalan=v=>{if(beres)return;beres=true;buat(v)};
+img.onload=()=>jalan(img);img.onerror=()=>jalan(null);setTimeout(()=>jalan(null),4000);img.src=sampul[i]}
+else buat(null)};
+$("lompatReff").onclick=e=>{e.stopPropagation();siapkan();
+if(!barisL.length){if(audio.duration){audio.currentTime=audio.duration*.42;toast("⏭ Lompat ke tengah lagu")}return}
+const hitung={};barisL.forEach(b=>{const k=b.teks.toLowerCase().replace(/[^a-z0-9 ]/g,"").trim();if(k.length>8)hitung[k]=(hitung[k]||0)+1});
+const kandidat=barisL.filter(b=>{const k=b.teks.toLowerCase().replace(/[^a-z0-9 ]/g,"").trim();return hitung[k]>=2&&b.w>=20});
+let tujuan=null;
+if(kandidat.length){const awalReff=kandidat[0].w;
+tujuan=audio.currentTime<awalReff-3?awalReff:(kandidat.find(b=>b.w>audio.currentTime+8)||kandidat[0]).w}
+else if(audio.duration)tujuan=audio.duration*.42;
+if(tujuan!==null){audio.currentTime=Math.max(0,tujuan-geserLirik);tahanScrollSampai=0;nyala=-1;
+if(audio.paused)audio.play();toast("⏭ Reff "+fmt(tujuan));if(navigator.vibrate)navigator.vibrate(30)}};
+let lirikPenuhTerbuka=false;
+function bukaLirikPenuh(){if(lirikPenuhTerbuka)return;lirikPenuhTerbuka=true;$("wadahPenuh").appendChild($("kotakLirik"));const p=$("layarPenuh");p.classList.remove("sembunyi","seret");p.style.transform="";p.style.opacity="";requestAnimationFrame(()=>requestAnimationFrame(()=>p.classList.add("tampil")));tahanScrollSampai=0;nyala=-1}
+function tutupLirikPenuh(){if(!lirikPenuhTerbuka)return;lirikPenuhTerbuka=false;const p=$("layarPenuh");p.classList.remove("tampil","seret");p.style.transform="";p.style.opacity="";setTimeout(()=>{p.classList.add("sembunyi");$("wadahLirik").appendChild($("kotakLirik"));tahanScrollSampai=0;nyala=-1},590)}
+$("kotakLirik").onclick=e=>{if(e.target.closest("#lompatReff"))return;if($("wadahPenuh").contains($("kotakLirik")))return;bukaLirikPenuh()};
+let seretLirikY=null,seretLirikJarak=0;
+$("kepalaPenuh").addEventListener("pointerdown",e=>{seretLirikY=e.clientY;seretLirikJarak=0;$("layarPenuh").classList.add("seret");try{$("kepalaPenuh").setPointerCapture(e.pointerId)}catch(err){}});
+$("kepalaPenuh").addEventListener("pointermove",e=>{if(seretLirikY===null)return;seretLirikJarak=Math.max(0,e.clientY-seretLirikY);const p=$("layarPenuh");p.style.transform="translateY("+seretLirikJarak+"px)";p.style.opacity=Math.max(.35,1-seretLirikJarak/520)});
+function lepasSeretLirik(){if(seretLirikY===null)return;const jauh=seretLirikJarak;seretLirikY=null;seretLirikJarak=0;const p=$("layarPenuh");p.classList.remove("seret");p.style.transform="";p.style.opacity="";if(jauh>110)tutupLirikPenuh()}
+$("kepalaPenuh").addEventListener("pointerup",lepasSeretLirik);
+$("kepalaPenuh").addEventListener("pointercancel",lepasSeretLirik);
+$("tentangKetuk").onclick=()=>{tentangTerbuka.has(i)?tentangTerbuka.delete(i):tentangTerbuka.add(i);$("isiTentang").classList.toggle("buka",tentangTerbuka.has(i))};
+$("catatanKetuk").onclick=()=>{catatanTerbuka.has(i)?catatanTerbuka.delete(i):catatanTerbuka.add(i);$("kotakCatatan").classList.toggle("buka",catatanTerbuka.has(i))};
+$("simpanCatatan").onclick=()=>{catatan[i]=$("isiCatatan").value.trim();simpan("catatan",catatan);gambarSemua();toast("Catatan kesimpan")};
+$("favorit").onclick=()=>{favorit.has(i)?favorit.delete(i):favorit.add(i);simpan("favorit",[...favorit]);tampilkan()};
+let swipeX=null,swipeJarak=0,ketukCoverTerakhir=0;
+const bungkus=$("bungkusVinyl");
+bungkus.addEventListener("pointerdown",e=>{swipeX=e.clientX;swipeJarak=0;bungkus.style.transition="none";try{bungkus.setPointerCapture(e.pointerId)}catch(err){}});
+bungkus.addEventListener("pointermove",e=>{if(swipeX===null)return;swipeJarak=e.clientX-swipeX;bungkus.style.transform="translateX("+swipeJarak+"px) rotate("+(swipeJarak/28)+"deg)";bungkus.style.opacity=Math.max(.35,1-Math.abs(swipeJarak)/340)});
+function lepasSwipeCover(){if(swipeX===null)return;const jarak=swipeJarak;swipeX=null;swipeJarak=0;bungkus.style.transition="transform .45s cubic-bezier(.22,1,.36,1),opacity .35s";
+if(Math.abs(jarak)>80){const arah=jarak<0?-1:1;bungkus.style.transform="translateX("+(arah*420)+"px) rotate("+(arah*14)+"deg)";bungkus.style.opacity="0";
+setTimeout(()=>{bungkus.style.transition="none";bungkus.style.transform="translateX("+(-arah*420)+"px)";if(arah<0)berikut();else $("mundur").click();
+requestAnimationFrame(()=>requestAnimationFrame(()=>{bungkus.style.transition="transform .5s cubic-bezier(.22,1,.36,1),opacity .4s";bungkus.style.transform="";bungkus.style.opacity=""}))},300)}
+else{bungkus.style.transform="";bungkus.style.opacity="";const sekarang=Date.now();
+if(sekarang-ketukCoverTerakhir<320){ketukCoverTerakhir=0;if(!favorit.has(i)){favorit.add(i);simpan("favorit",[...favorit]);tampilkan();toast("Masuk favorit ♥")}
+const hati=document.createElement("span");hati.className="hatiMeledak";hati.textContent="♥";bungkus.appendChild(hati);setTimeout(()=>hati.remove(),900)}
+else ketukCoverTerakhir=sekarang}}
+bungkus.addEventListener("pointerup",lepasSwipeCover);
+bungkus.addEventListener("pointercancel",lepasSwipeCover);
+const nav=$("nav"),tombolNav=[...nav.querySelectorAll("[data-nav]")];
+let posNav=0,targetNav=0,velNav=0,navGeser=false,navJalan=false,navWaktu=0,navAktif=-1,lebarNav=0;
+function ukurNav(){lebarNav=(nav.clientWidth-16)/3;$("penanda").style.width=lebarNav+"px"}
+function gambarNav(pos){const melar=1+Math.min(.18,Math.abs(velNav)*.045);
+$("penanda").style.transform="translate3d("+(pos*lebarNav+lebarNav*(1-melar)/2)+"px,0,0) scaleX("+melar+")";
+const aktif=Math.round(pos);
+tombolNav.forEach((b,x)=>{const d=Math.max(0,1-Math.abs(pos-x));b.style.setProperty("--dekat",d.toFixed(3));
+b.querySelector(".ikonNav").style.transform="translate3d(0,"+(-d*5)+"px,0) scale("+(1+d*.18)+")";
+b.querySelector(".labelNav").style.transform="scale("+(1+d*.07)+")"});
+if(aktif!==navAktif){navAktif=aktif;tombolNav.forEach((b,x)=>b.classList.toggle("aktif",x===aktif))}}
+function jalanNav(){if(navJalan)return;navJalan=true;navWaktu=performance.now();
+const langkah=t=>{const dt=Math.min(.05,(t-navWaktu)/1000||.016);navWaktu=t;const sebelum=posNav;
+posNav+=(targetNav-posNav)*(1-Math.exp(-dt*(navGeser?16:11)));velNav=dt>0?(posNav-sebelum)/dt:0;
+if(Math.abs(targetNav-posNav)<.0015){posNav=targetNav;velNav=0;gambarNav(posNav);navJalan=false;return}
+gambarNav(posNav);requestAnimationFrame(langkah)};requestAnimationFrame(langkah)}
+function pilihNav(x){targetNav=x;jalanNav();const t=tombolNav[x].dataset.nav,tujuan=t==="cari"?"layarCari":"layarDashboard";
+if(t==="beranda"){koleksi=false;$("judulKoleksi").classList.add("sembunyi")}
+else if(t==="koleksi"){koleksi=true;mode="semua";$("judulKoleksi").classList.remove("sembunyi")}
+if(!$("layarPemutar").classList.contains("sembunyi"))keluarPemutar(tujuan);else layar(tujuan);
+setTimeout(gambarSemua,320)}
+const posisiNavX=x=>{const r=nav.getBoundingClientRect();return Math.min(2,Math.max(0,(x-r.left-8)/lebarNav-.5))};
+function mulaiNav(x){navGeser=true;nav.classList.add("kena");targetNav=posisiNavX(x);jalanNav()}
+function gerakNav(x){if(!navGeser)return;targetNav=posisiNavX(x);jalanNav()}
+function lepasNav(x){if(!navGeser)return;navGeser=false;nav.classList.remove("kena");pilihNav(Math.min(2,Math.max(0,Math.round(posisiNavX(x)+velNav*.05))))}
+nav.addEventListener("pointerdown",e=>{e.preventDefault();try{nav.setPointerCapture(e.pointerId)}catch(err){}mulaiNav(e.clientX)});
+nav.addEventListener("pointermove",e=>{if(navGeser){e.preventDefault();gerakNav(e.clientX)}});
+nav.addEventListener("pointerup",e=>lepasNav(e.clientX));
+nav.addEventListener("pointercancel",e=>lepasNav(e.clientX));
+nav.addEventListener("touchstart",e=>{e.preventDefault();mulaiNav(e.touches[0].clientX)},{passive:false});
+nav.addEventListener("touchmove",e=>{e.preventDefault();gerakNav(e.touches[0].clientX)},{passive:false});
+nav.addEventListener("touchend",e=>{e.preventDefault();lepasNav(e.changedTouches[0].clientX)},{passive:false});
+window.addEventListener("resize",()=>{ukurNav();gambarNav(posNav)});
+ukurNav();gambarSemua();gambarNav(0);
+(function lanjutkanTerakhir(){const t=ambil("terakhirPutar",null);
+if(!t||!lagu[t.i]||dihapus.has(t.i))return;
+i=t.i;terpasang=i;audio.src=lagu[i].src;audio.preload="metadata";
+audio.addEventListener("loadedmetadata",function sekali(){audio.removeEventListener("loadedmetadata",sekali);
+if(t.waktu>3&&t.waktu<audio.duration-5)audio.currentTime=t.waktu;
+$("sekarang").textContent=fmt(audio.currentTime);
+$("geser").value=audio.duration?audio.currentTime/audio.duration*100:0;perbaruiNotifikasi()});
+tampilkan();ambilLirik(i);$("miniPlayer").classList.remove("sembunyi");document.body.classList.add("jeda");
+toast("Terakhir: "+lagu[i].judul+" "+fmt(t.waktu||0))})();
+</script></body></html>
