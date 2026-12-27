@@ -475,23 +475,10 @@ const durasi=Number.isFinite(audio.duration)?audio.duration:0,waktu=Math.max(0,a
 const rasio=durasi>0?Math.min(1,waktu/durasi):0,disukai=favorit.has(i);
 const kutipan=catatan[i]||(nyala>-1&&barisL[nyala]?barisL[nyala].teks:"Koleksi galaumu, dibungkus kaca.");
 
-/* background panel kaca gelap burem, satu warna, tanpa foto */
-const dasar=x.createLinearGradient(0,0,1080,1920);
-dasar.addColorStop(0,"#1b1b22");dasar.addColorStop(.5,"#101016");dasar.addColorStop(1,"#08080c");
-x.fillStyle=dasar;x.fillRect(0,0,1080,1920);
-const cahaya=(bx,by,r,a)=>{const g=x.createRadialGradient(bx,by,0,bx,by,r);
-g.addColorStop(0,"rgba(255,255,255,"+a+")");g.addColorStop(1,"rgba(255,255,255,0)");
-x.fillStyle=g;x.fillRect(bx-r,by-r,r*2,r*2)};
-cahaya(180,240,700,.14);cahaya(950,760,760,.10);cahaya(220,1680,700,.08);
-/* lembaran kaca besar sebagai background */
-kotak(36,36,1008,1848,64);x.fillStyle="rgba(255,255,255,.055)";x.fill();
-kotak(36,36,1008,1848,64);x.strokeStyle="rgba(255,255,255,.30)";x.lineWidth=2;x.stroke();
-x.save();kotak(36,36,1008,1848,64);x.clip();
-const kilauBg=x.createLinearGradient(0,0,1080,1920);
-kilauBg.addColorStop(0,"rgba(255,255,255,.16)");kilauBg.addColorStop(.35,"rgba(255,255,255,0)");
-kilauBg.addColorStop(.75,"rgba(255,255,255,.05)");kilauBg.addColorStop(1,"rgba(255,255,255,0)");
-x.fillStyle=kilauBg;x.fillRect(0,0,1080,1920);
-x.translate(540,960);x.rotate(-.5);
+/* background bening transparan, sama kayak kotak bawah. tanpa kotak/garis tambahan */
+x.clearRect(0,0,1080,1920);
+x.fillStyle="rgba(255,255,255,.07)";x.fillRect(0,0,1080,1920);
+x.save();x.translate(540,960);x.rotate(-.5);
 for(let n=-6;n<7;n++){x.fillStyle=n%2?"rgba(255,255,255,.025)":"rgba(255,255,255,.05)";
 x.fillRect(n*220,-1200,90,2400)}
 x.restore();
@@ -521,22 +508,20 @@ x.restore();
 x.beginPath();x.arc(cx,cy,150,0,7);x.strokeStyle="rgba(255,255,255,.7)";x.lineWidth=3;x.stroke();
 x.beginPath();x.arc(cx,cy,24,0,7);x.fillStyle="#000";x.fill();x.strokeStyle="#fff";x.stroke();
 
-/* panel kaca burem miring */
+/* panel kaca bening miring, satu kotak satu garis */
 x.save();x.translate(540,890);x.rotate(-.07);
-x.shadowColor="rgba(0,0,0,.5)";x.shadowBlur=60;x.shadowOffsetY=34;
-kotak(-400,-540,800,1080,56);x.fillStyle="rgba(255,255,255,.13)";x.fill();
+x.shadowColor="rgba(0,0,0,.45)";x.shadowBlur=60;x.shadowOffsetY=34;
+kotak(-400,-540,800,1080,56);x.fillStyle="rgba(255,255,255,.14)";x.fill();
 x.shadowColor="transparent";
-kotak(-400,-540,800,1080,56);x.fillStyle="rgba(14,14,22,.34)";x.fill();
-kotak(-400,-540,800,1080,56);x.strokeStyle="rgba(255,255,255,.65)";x.lineWidth=3;x.stroke();
 x.save();kotak(-400,-540,800,1080,56);x.clip();
 const kilau=x.createLinearGradient(-400,-540,400,540);
-kilau.addColorStop(0,"rgba(255,255,255,.26)");kilau.addColorStop(.4,"rgba(255,255,255,0)");
+kilau.addColorStop(0,"rgba(255,255,255,.24)");kilau.addColorStop(.4,"rgba(255,255,255,0)");
 x.fillStyle=kilau;x.fillRect(-400,-540,800,1080);x.restore();
+kotak(-400,-540,800,1080,56);x.strokeStyle="rgba(255,255,255,.65)";x.lineWidth=3;x.stroke();
 
 teks("◉ Ayza",-330,-462,260,"900 40px sans-serif","#fff");
 teks("•••",330,-462,120,"900 44px sans-serif","rgba(255,255,255,.85)","right");
 
-/* cover kotak */
 x.save();kotak(-330,-410,580,580,36);x.clip();
 if(img)x.drawImage(img,-330,-410,580,580);
 else{const g=x.createLinearGradient(-330,-410,250,170);
@@ -544,23 +529,20 @@ g.addColorStop(0,"#ff5da2");g.addColorStop(1,"#7c4dff");x.fillStyle=g;x.fillRect
 x.restore();
 kotak(-330,-410,580,580,36);x.strokeStyle="rgba(255,255,255,.7)";x.lineWidth=3;x.stroke();
 
-/* waveform vertikal di samping cover */
 for(let n=0;n<28;n++){const h=18+Math.abs(Math.sin(n*1.4))*70;
 kotak(282,-372+n*20,h,8,4);
 x.fillStyle=n/28<=rasio?"rgba(255,255,255,.95)":"rgba(255,255,255,.32)";x.fill()}
 
 teks(judul,-330,248,600,"900 56px sans-serif","#fff");
-teks(penyanyi,-330,312,600,"500 38px sans-serif","rgba(255,255,255,.78)");
+teks(penyanyi,-330,312,600,"500 38px sans-serif","rgba(255,255,255,.82)");
 teks(disukai?"♥":"♡",330,272,90,"62px sans-serif",disukai?"#ff5da2":"rgba(255,255,255,.9)","center");
 
-/* progress */
 kotak(-330,382,660,12,6);x.fillStyle="rgba(255,255,255,.32)";x.fill();
 kotak(-330,382,Math.max(14,660*rasio),12,6);x.fillStyle="#fff";x.fill();
 x.beginPath();x.arc(-330+660*rasio,388,16,0,7);x.fillStyle="#fff";x.fill();
-teks(fmt(waktu),-330,432,200,"700 32px monospace","rgba(255,255,255,.88)");
-teks("-"+fmt(Math.max(0,durasi-waktu)),330,432,200,"700 32px monospace","rgba(255,255,255,.88)","right");
+teks(fmt(waktu),-330,432,200,"700 32px monospace","rgba(255,255,255,.9)");
+teks("-"+fmt(Math.max(0,durasi-waktu)),330,432,200,"700 32px monospace","rgba(255,255,255,.9)","right");
 
-/* kontrol: lebih kecil, agak naik, nggak nyentuh garis bawah */
 x.fillStyle="#fff";
 const segitiga=(px,py,arah)=>{x.beginPath();x.moveTo(px+arah*18,py);
 x.lineTo(px-arah*14,py-19);x.lineTo(px-arah*14,py+19);x.closePath();x.fill()};
@@ -569,7 +551,7 @@ x.fillRect(-17,470,12,44);x.fillRect(7,470,12,44);
 segitiga(140,492,1);x.fillRect(165,473,7,38);
 x.restore();
 
-/* kotak kata-kata: panel kaca bening, bukan hitam */
+/* kotak kata-kata kaca bening, satu kotak satu garis */
 x.save();x.shadowColor="rgba(0,0,0,.35)";x.shadowBlur=36;x.shadowOffsetY=18;
 kotak(76,1560,928,185,44);x.fillStyle="rgba(255,255,255,.14)";x.fill();x.restore();
 x.save();kotak(76,1560,928,185,44);x.clip();
