@@ -68,7 +68,7 @@ body.jeda .miniPlayer .mini{animation-play-state:paused}.miniPlayer .info,.miniP
 .miniPlayer.modePiringan .info{opacity:0;transform:translateX(-18px);pointer-events:none;transition-delay:0s}
 .miniPlayer.modePiringan .miniPlay{opacity:0;transform:translateX(18px) scale(.7);pointer-events:none;transition-delay:0s}
 .miniPlay{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.4);flex:none}.miniPlay svg{fill:#fff;stroke:none;width:18px;height:18px}
-.nav{position:relative;z-index:2;isolation:isolate;display:flex;padding:8px;border-radius:99px;background:linear-gradient(135deg,rgba(30,30,34,.96),rgba(12,12,14,.94));-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid rgba(255,255,255,.32);transition:none}
+body.pemutar-terbuka .nav{display:none!important}.nav{position:relative;z-index:2;isolation:isolate;display:flex;padding:8px;border-radius:99px;background:linear-gradient(135deg,rgba(30,30,34,.96),rgba(12,12,14,.94));-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid rgba(255,255,255,.32);transition:none}
 .penanda{position:absolute;top:8px;bottom:8px;left:8px;border-radius:99px;pointer-events:none;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.65);transform-origin:center;will-change:transform}
 .nav button{--dekat:0;flex:1;padding:7px 0 6px;font-size:12px;color:rgba(255,255,255,.68);z-index:1;pointer-events:none;transition:none;overflow:visible}.ikonNav{display:flex;justify-content:center;margin-bottom:3px;will-change:transform}.ikonNav svg{width:27px;height:27px;overflow:visible;stroke:none}
 .nav .bentuk{fill:#fff;opacity:calc(.45 + var(--dekat)*.55)}.nav .gradasi{fill:url(#gradNav);opacity:var(--dekat)}.nav .kilau{fill:#fff;opacity:calc(var(--dekat)*.85)}.nav button.aktif{color:#fff;font-weight:700}
@@ -333,7 +333,7 @@ function layarSaatIni(){return semuaLayar.find(id=>!$(id).classList.contains("se
 function catatScroll(){const id=layarSaatIni();if(id)posisiScroll[id]=window.scrollY}
 function pulihkanScroll(id){const y=(id==="layarPemutar"||id==="layarCari")?0:(posisiScroll[id]||0);window.scrollTo(0,y);requestAnimationFrame(()=>window.scrollTo(0,y))}
 function layar(id){const sekarang=layarSaatIni();if(sekarang&&sekarang!==id)catatScroll();
-semuaLayar.forEach(x=>$(x).classList.add("sembunyi"));$(id).classList.remove("sembunyi");
+semuaLayar.forEach(x=>$(x).classList.add("sembunyi"));$(id).classList.remove("sembunyi");document.body.classList.toggle("pemutar-terbuka",id==="layarPemutar");
 $("miniPlayer").classList.toggle("sembunyi",id==="layarPemutar"||terpasang<0);
 pulihkanScroll(id);perbaruiIsland();
 if(id==="layarPemutar"){const p=$("layarPemutar");p.classList.remove("masuk","keluar");void p.offsetWidth;p.classList.add("masuk")}}
