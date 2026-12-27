@@ -89,8 +89,8 @@ body.pemutar-terbuka .nav{display:none!important}.nav{position:relative;z-index:
 #layarPemutar{text-align:center}
 /* Kunci viewport halaman saat pemutar terbuka; hanya konten pemutar yang boleh bergulir. */
 body.pemutar-terbuka{height:100dvh;overflow:hidden}
-body.pemutar-terbuka .app{height:100dvh;min-height:0;overflow:hidden}
-body.pemutar-terbuka #layarPemutar{height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+body.pemutar-terbuka .app{height:100dvh;min-height:0;padding-bottom:20px;overflow:hidden}
+body.pemutar-terbuka #layarPemutar{height:calc(100dvh - 40px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
 body.pemutar-terbuka #layarPemutar::-webkit-scrollbar{display:none}.atas{font-size:12px;letter-spacing:2px;color:rgba(255,255,255,.65)}#favorit.nyala svg{fill:#ff5da2;stroke:#ff5da2}
 .bungkusVinyl{position:relative;width:fit-content;margin:0 auto 16px;touch-action:pan-y;will-change:transform}.cover{position:relative;width:min(72vw,300px);height:min(72vw,300px);border-radius:50%;background-size:cover;background-position:center;border:2px solid rgba(255,255,255,.55);animation:putar 16s linear infinite;animation-play-state:paused}.cover.jalan{animation-play-state:running}
 .cover::before{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 6px,rgba(0,0,0,.18) 6px 7px)}.cover::after{content:"";position:absolute;left:50%;top:50%;width:26px;height:26px;border-radius:50%;background:#000;border:2px solid rgba(255,255,255,.7);transform:translate(-50%,-50%)}
