@@ -507,16 +507,16 @@ x.restore();
 kotak(30,30,1020,1860,76);x.strokeStyle="rgba(255,255,255,.62)";x.lineWidth=3;x.stroke();
 x.restore();
 
-/* island Ayza bergaya Dynamic Island standar, lebih ringkas */
+/* island Ayza bergaya Dynamic Island standar, lebih pendek dan sedikit lebih gemuk */
 x.save();x.shadowColor="rgba(0,0,0,.5)";x.shadowBlur=24;x.shadowOffsetY=10;
-kotak(380,76,320,76,38);x.fillStyle="rgba(8,8,12,.90)";x.fill();x.restore();
-kotak(380,76,320,76,38);x.strokeStyle="rgba(255,255,255,.45)";x.lineWidth=2;x.stroke();
-x.save();x.beginPath();x.arc(420,114,22,0,7);x.clip();
-if(img)x.drawImage(img,398,92,44,44);else{x.fillStyle="#ff5da2";x.fillRect(398,92,44,44)}
+kotak(400,72,280,84,42);x.fillStyle="rgba(8,8,12,.90)";x.fill();x.restore();
+kotak(400,72,280,84,42);x.strokeStyle="rgba(255,255,255,.45)";x.lineWidth=2;x.stroke();
+x.save();x.beginPath();x.arc(438,114,22,0,7);x.clip();
+if(img)x.drawImage(img,416,92,44,44);else{x.fillStyle="#ff5da2";x.fillRect(416,92,44,44)}
 x.restore();
-teks("Ayza",458,114,132,"900 29px sans-serif","#fff");
+teks("Ayza",476,114,118,"900 29px sans-serif","#fff");
 for(let n=0;n<4;n++){const h=10+((Math.sin(n*2.1+waktu)+1)*.5)*18;
-kotak(612+n*17,114-h/2,7,h,4);x.fillStyle="#1ed760";x.fill()}
+kotak(620+n*14,114-h/2,7,h,4);x.fillStyle="#1ed760";x.fill()}
  
 /* piringan nongol di belakang panel */
 const cx=820,cy=620,R=330;
