@@ -194,7 +194,7 @@ function modalAyza(o){return new Promise(selesai=>{$("judulModal").textContent=o
 if(o.gambar){const img=document.createElement("img");img.className="gambarModal";img.src=o.gambar;isi.appendChild(img)}
 if(o.pilihan){const d=document.createElement("div");d.className=o.sampulPilihan?"kisiSampul":"daftarPilihanModal";o.pilihan.forEach(p=>{const b=document.createElement("button");b.className=o.sampulPilihan?"pilihanSampul":"pilihanModal";b.innerHTML=o.sampulPilihan?'<span class="sampul" data-s="'+p.nilai+'"></span>'+amanHTML(p.label):(p.sampul!==undefined?'<span class="mini" data-s="'+p.sampul+'"></span>':"")+"<span>"+amanHTML(p.label)+(p.sub?"<small>"+amanHTML(p.sub)+"</small>":"")+"</span>";b.querySelectorAll("[data-s]").forEach(el=>pasang(el,+el.dataset.s));b.onclick=()=>{tutup();selesai(p.nilai)};d.appendChild(b)});isi.appendChild(d)}
 const oke=$("okeModal");oke.textContent=o.tombolOke||"Oke";oke.className="tombolModal "+(o.bahaya?"bahaya":"utama");oke.onclick=()=>{tutup();selesai(o.input?inp.value.trim():true)};
-const batal=$("batalModal");batal.textContent=o.tombolBatal||"Batal";batal.onclick=()=>{tutup();selesai(null)};
+const batal=$("batalModal");batal.textContent=o.tombolBatal||"Batal";batal.onclick=()=>{tutup();selesai(o.nilaiBatal===undefined?null:o.nilaiBatal)};
 function tutup(){$("lapisanModal").classList.remove("tampil")}$("lapisanModal").onclick=e=>{if(e.target===$("lapisanModal")){tutup();selesai(null)}};$("lapisanModal").classList.add("tampil");if(o.input)setTimeout(()=>inp.focus(),350)})}
 const hari=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"],bulan=["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
 function jam(){const k=new Date(),d=k.getSeconds()+k.getMilliseconds()/1000,m=k.getMinutes()+d/60,j=k.getHours()%12+m/60;$("jarumDetik").style.transform="rotate("+d*6+"deg)";$("jarumMenit").style.transform="rotate("+m*6+"deg)";$("jarumJam").style.transform="rotate("+j*30+"deg)";$("jamDigital").textContent=[k.getHours(),k.getMinutes(),k.getSeconds()].map(x=>String(x).padStart(2,"0")).join(":");$("tanggalJam").textContent=hari[k.getDay()]+", "+k.getDate()+" "+bulan[k.getMonth()];const h=k.getHours(),s=h<11?["Selamat pagi","Pagi-pagi sudah galau aja."]:h<15?["Selamat siang","Istirahat dulu, putar satu lagu."]:h<19?["Selamat sore","Senja memang enaknya pakai lagu."]:["Selamat malam","Koleksi galaumu, dibungkus kaca."];$("sapaan").textContent=s[0];$("subSapaan").textContent=s[1]}
@@ -571,10 +571,10 @@ teks(kutipan,540,1652,850,"italic 800 46px sans-serif","#fff","center");
 c.toBlob(async blob=>{if(!blob)return toast("Kartunya gagal dibuat");
 const berkas=new File([blob],"ayza-"+lagu[i].judul+".png",{type:"image/png"});
 const url=URL.createObjectURL(blob);
-const pilihan=await modalAyza({judul:"Kartu Ayza",pesan:"Tekan lama gambarnya buat simpan, atau pakai tombol di bawah.",gambar:url,tombolOke:"Bagikan",tombolBatal:"Unduh"});
+const pilihan=await modalAyza({judul:"Kartu Ayza",pesan:"Tekan lama gambarnya buat simpan, atau pakai tombol di bawah.",gambar:url,tombolOke:"Bagikan",tombolBatal:"Unduh",nilaiBatal:false});
 if(pilihan===true){try{if(navigator.canShare&&navigator.canShare({files:[berkas]}))await navigator.share({files:[berkas],title:lagu[i].judul});
-else throw 0}catch(e){const a=document.createElement("a");a.href=url;a.download=berkas.name;a.click();toast("Kartu keunduh")}}
-else{const a=document.createElement("a");a.href=url;a.download=berkas.name;document.body.appendChild(a);a.click();a.remove();toast("Kartu keunduh, cek galeri / unduhan")}}, "image/png")};
+else toast("Fitur berbagi tidak tersedia di perangkat ini")}catch(e){toast("Kartu gagal dibagikan")}}
+else if(pilihan===false){const a=document.createElement("a");a.href=url;a.download=berkas.name;document.body.appendChild(a);a.click();a.remove();toast("Kartu keunduh, cek galeri / unduhan")}}, "image/png")};
 if(sampul[i]){const img=new Image();img.crossOrigin="anonymous";let beres=false;
 const jalan=v=>{if(beres)return;beres=true;buat(v)};
 img.onload=()=>jalan(img);img.onerror=()=>jalan(null);setTimeout(()=>jalan(null),4000);img.src=sampul[i]}
