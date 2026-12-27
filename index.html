@@ -464,57 +464,45 @@ async function pilihBass(){
 $("modeBass").onclick=pilihBass;
 $("modeHujan").onclick=toggleAmbient;
 $("lihatAntrean").onclick=async()=>{if(!antrean.length)return toast("Antrean kosong");const x=await modalAyza({judul:"Antrean",pesan:"Ketuk buat lompat ke lagu itu.",pilihan:antrean.map((n,idx)=>({label:lagu[n].judul,sub:lagu[n].penyanyi,sampul:n,nilai:idx}))});if(x!==null&&x!==undefined&&x!==true){const n=antrean[x];antrean.splice(0,x+1);bukaPemutar(n)}};
-$("kartuLagu").onclick=()=>{toast("Bikin kartu...");
+$("kartuLagu").onclick=()=>{toast("Menyusun poster Ayza...");
 const buat=(img)=>{
 const c=document.createElement("canvas");c.width=1080;c.height=1920;const x=c.getContext("2d");
 const kotak=(a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
 const teks=(s,cx,cy,maks,font,warna,align="center")=>{x.font=font;x.fillStyle=warna;x.textAlign=align;x.textBaseline="middle";x.fillText(String(s||""),cx,cy,maks)};
-const bungkus=(s,font,maks,barisMaks=3)=>{x.font=font;const kata=String(s||"").trim().split(/\s+/);const hasil=[];let baris="";for(const k of kata){const u=baris?baris+" "+k:k;if(x.measureText(u).width>maks&&baris){hasil.push(baris);baris=k}else baris=u}if(baris)hasil.push(baris);if(hasil.length>barisMaks){hasil.length=barisMaks;let z=hasil[barisMaks-1];while(z.length&&x.measureText(z+"…").width>maks)z=z.slice(0,-1);hasil[barisMaks-1]=z+"…"}return hasil};
-const potong=(s,maks,font)=>{let z=String(s||"");x.font=font;while(z.length>1&&x.measureText(z).width>maks)z=z.slice(0,-2)+"…";return z};
-const lingkaran=(cx,cy,r,isi)=>{x.beginPath();x.arc(cx,cy,r,0,Math.PI*2);x.fillStyle=isi;x.fill()};
+const bungkus=(s,font,maks,n=3)=>{x.font=font;const hasil=[];let z="";for(const k of String(s||"").trim().split(/\s+/)){const t=z?z+" "+k:k;if(x.measureText(t).width>maks&&z){hasil.push(z);z=k}else z=t}if(z)hasil.push(z);if(hasil.length>n){hasil.length=n;let q=hasil[n-1];while(q&&x.measureText(q+"…").width>maks)q=q.slice(0,-1);hasil[n-1]=q+"…"}return hasil};
+const panel=(a,b,w,h)=>{x.save();x.shadowColor="rgba(0,0,0,.42)";x.shadowBlur=34;x.shadowOffsetY=18;kotak(a,b,w,h,28);const g=x.createLinearGradient(a,b,a+w,b+h);g.addColorStop(0,"rgba(32,43,61,.86)");g.addColorStop(1,"rgba(9,14,24,.82)");x.fillStyle=g;x.fill();x.restore();x.strokeStyle="rgba(188,218,255,.25)";x.lineWidth=2;kotak(a,b,w,h,28);x.stroke();x.strokeStyle="rgba(255,255,255,.08)";kotak(a+10,b+10,w-20,h-20,21);x.stroke()};
 const judul=lagu[i].judul,penyanyi=lagu[i].penyanyi,durasi=Number.isFinite(audio.duration)?audio.duration:0,waktu=Math.max(0,audio.currentTime||0),rasio=durasi>0?Math.min(1,waktu/durasi):0,disukai=favorit.has(i);
-const kutipan=String(catatan[i]||((nyala>-1&&barisL[nyala])?barisL[nyala].teks:"Koleksi galaumu, dibungkus kaca."));
-const jenisKutipan=catatan[i]?"CATATAN PRIBADI":(nyala>-1&&barisL[nyala]?"BARIS YANG KENA":"IDENTITAS AYZA");
-x.fillStyle="#050608";x.fillRect(0,0,1080,1920);
-if(img){x.save();x.filter="blur(105px) brightness(.34) saturate(.78)";x.drawImage(img,-300,-80,1680,1680);x.restore()}
-const latar=x.createLinearGradient(0,0,0,1920);latar.addColorStop(0,"rgba(8,10,14,.72)");latar.addColorStop(.55,"rgba(4,5,8,.9)");latar.addColorStop(1,"#030405");x.fillStyle=latar;x.fillRect(0,0,1080,1920);
-const cahaya=x.createRadialGradient(540,760,80,540,760,590);cahaya.addColorStop(0,"rgba(255,255,255,.10)");cahaya.addColorStop(.55,"rgba(160,170,190,.035)");cahaya.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=cahaya;x.fillRect(0,150,1080,1200);
-x.strokeStyle="rgba(255,255,255,.09)";x.lineWidth=2;kotak(34,34,1012,1852,38);x.stroke();
-x.save();kotak(418,78,244,62,31);x.fillStyle="rgba(255,255,255,.075)";x.fill();x.strokeStyle="rgba(255,255,255,.15)";x.stroke();lingkaran(454,109,7,"#e9edf3");teks("AYZA / NOW PLAYING",550,109,170,"700 18px sans-serif","rgba(255,255,255,.84)");x.restore();
-teks("A SOUNDTRACK FOR THE UNSAID",540,205,800,"600 18px sans-serif","rgba(255,255,255,.42)");
-const cx=540,cy=755,R=348;
-x.save();x.shadowColor="rgba(0,0,0,.9)";x.shadowBlur=80;x.shadowOffsetY=32;lingkaran(cx,cy,R+12,"#020304");x.restore();
-const piringan=x.createRadialGradient(cx-105,cy-125,22,cx,cy,R+8);piringan.addColorStop(0,"#30343b");piringan.addColorStop(.35,"#15181d");piringan.addColorStop(.72,"#090b0f");piringan.addColorStop(1,"#252a31");lingkaran(cx,cy,R,piringan);
-for(let r=R-15;r>174;r-=10){x.beginPath();x.arc(cx,cy,r,0,Math.PI*2);x.strokeStyle=(r%20<10)?"rgba(255,255,255,.065)":"rgba(0,0,0,.55)";x.lineWidth=2;x.stroke()}
-const warnaGelap=x.createRadialGradient(cx-130,cy-150,10,cx,cy,310);warnaGelap.addColorStop(0,"rgba(255,255,255,.13)");warnaGelap.addColorStop(.45,"rgba(255,255,255,.025)");warnaGelap.addColorStop(1,"rgba(0,0,0,.35)");lingkaran(cx,cy,R-4,warnaGelap);
-x.save();x.beginPath();x.arc(cx,cy,157,0,Math.PI*2);x.clip();
-if(img){x.drawImage(img,cx-157,cy-157,314,314)}else{const g=x.createLinearGradient(cx-150,cy-150,cx+150,cy+150);g.addColorStop(0,"#4c5965");g.addColorStop(.52,"#171d25");g.addColorStop(1,"#080a0e");x.fillStyle=g;x.fillRect(cx-157,cy-157,314,314);for(let q=0;q<34;q++){lingkaran(cx+Math.sin(q*2.4)*115,cy+Math.cos(q*1.7)*115,2+(q%4),"rgba(255,255,255,.13)")}}
-x.restore();x.beginPath();x.arc(cx,cy,159,0,Math.PI*2);x.strokeStyle="rgba(255,255,255,.78)";x.lineWidth=4;x.stroke();lingkaran(cx,cy,13,"#07090c");lingkaran(cx,cy,4,"#dce0e6");
-for(let n=0;n<112;n++){const a=n/112*Math.PI*2-Math.PI/2;const tinggi=13+((Math.sin(n*12.989+Math.floor(waktu*2)*.7)+1)*.5)*34+(n%7)*1.8;const dalam=R+27,luar=dalam+tinggi; x.beginPath();x.moveTo(cx+Math.cos(a)*dalam,cy+Math.sin(a)*dalam);x.lineTo(cx+Math.cos(a)*luar,cy+Math.sin(a)*luar);x.strokeStyle=n/112<=rasio?"rgba(242,245,250,.92)":"rgba(255,255,255,.22)";x.lineWidth=n%4===0?5:3;x.lineCap="round";x.stroke()}
-x.beginPath();x.arc(cx,cy,R+63,-Math.PI/2,-Math.PI/2+Math.PI*2*rasio);x.strokeStyle="rgba(245,247,250,.9)";x.lineWidth=5;x.lineCap="round";x.stroke();
-x.beginPath();x.arc(cx,cy,R+63,0,Math.PI*2);x.strokeStyle="rgba(255,255,255,.10)";x.lineWidth=2;x.stroke();
-x.save();x.translate(790,410);x.rotate(.56);x.shadowColor="rgba(0,0,0,.8)";x.shadowBlur=22;x.fillStyle="#b9bec6";kotak(-15,-12,30,355,14);x.fill();x.fillStyle="#e7e9ed";kotak(-21,-20,42,62,13);x.fill();x.fillStyle="#727984";kotak(-7,305,14,72,7);x.fill();x.restore();
-teks("SIDE A  /  MEMORY IN MOTION",540,1192,820,"700 18px sans-serif","rgba(255,255,255,.42)");
-let ukuran=72;while(ukuran>42){x.font="900 "+ukuran+"px sans-serif";if(x.measureText(judul).width<=870)break;ukuran-=2}
-teks(judul,540,1280,890,"900 "+ukuran+"px sans-serif","#f7f8fa");
-teks(penyanyi,540,1350,850,"500 34px sans-serif","rgba(235,239,245,.68)");
-if(disukai){lingkaran(936,1280,29,"rgba(255,255,255,.10)");teks("♥",936,1281,42,"700 29px sans-serif","#fff")}
-const menit=fmt(waktu),total=fmt(durasi),sisa="-"+fmt(Math.max(0,durasi-waktu));
-teks(menit+"  /  "+total,540,1430,760,"700 28px monospace","rgba(255,255,255,.88)");
-teks(durasi>0?sisa:"LIVE",540,1474,300,"600 18px monospace","rgba(255,255,255,.42)");
-x.save();kotak(112,1530,856,220,30);x.fillStyle="rgba(255,255,255,.055)";x.fill();x.strokeStyle="rgba(255,255,255,.16)";x.lineWidth=2;x.stroke();
-x.textAlign="left";x.textBaseline="middle";x.fillStyle="rgba(255,255,255,.48)";x.font="800 17px sans-serif";x.fillText(jenisKutipan,150,1572);
-const fontKutip="italic 700 31px sans-serif",baris=bungkus("“"+kutipan+"”",fontKutip,770,3);x.font=fontKutip;x.fillStyle="#f4f5f7";x.textAlign="left";baris.forEach((t,n)=>x.fillText(t,150,1625+n*39,780));x.restore();
-x.strokeStyle="rgba(255,255,255,.15)";x.lineWidth=1;x.beginPath();x.moveTo(112,1800);x.lineTo(968,1800);x.stroke();
-teks("AYZA",540,1840,400,"900 28px sans-serif","#fff");teks("Koleksi galaumu, dibungkus kaca.",540,1872,760,"500 17px sans-serif","rgba(255,255,255,.58)");teks("@rataa_a123",540,1900,500,"700 16px sans-serif","rgba(255,255,255,.38)");
-c.toBlob(async blob=>{if(!blob)return toast("Kartunya gagal dibuat");
-const berkas=new File([blob],"ayza-"+lagu[i].judul+".png",{type:"image/png"});
-const url=URL.createObjectURL(blob);
-const pilihan=await modalAyza({judul:"Kartu lagu kamu",pesan:"Tekan lama gambarnya buat simpan, atau pakai tombol di bawah.",gambar:url,tombolOke:"Bagikan",tombolBatal:"Unduh"});
-if(pilihan===true){try{if(navigator.canShare&&navigator.canShare({files:[berkas]}))await navigator.share({files:[berkas],title:lagu[i].judul});else throw 0}catch(e){const a=document.createElement("a");a.href=url;a.download=berkas.name;a.click();toast("Kartu keunduh")}}
-else{const a=document.createElement("a");a.href=url;a.download=berkas.name;document.body.appendChild(a);a.click();a.remove();toast("Kartu keunduh, cek galeri / unduhan")}}, "image/png")};
-if(sampul[i]){const img=new Image();img.crossOrigin="anonymous";let beres=false;const jalan=v=>{if(beres)return;beres=true;buat(v)};img.onload=()=>jalan(img);img.onerror=()=>jalan(null);setTimeout(()=>jalan(null),4000);img.src=sampul[i]}
-else buat(null)};
+const lirik=(nyala>-1&&barisL[nyala])?barisL[nyala].teks:"Belum ada baris lirik yang sedang tampil.";
+const cat=String(catatan[i]||"");
+const grad=x.createLinearGradient(0,0,1080,1920);grad.addColorStop(0,"#080d18");grad.addColorStop(.48,"#10172a");grad.addColorStop(1,"#05070d");x.fillStyle=grad;x.fillRect(0,0,1080,1920);
+if(img){x.save();x.filter="blur(100px) brightness(.26) saturate(1.25)";x.drawImage(img,-250,180,1580,1580);x.restore()}
+const aura=x.createRadialGradient(540,850,40,540,850,800);aura.addColorStop(0,"rgba(78,164,255,.22)");aura.addColorStop(.42,"rgba(112,93,255,.11)");aura.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=aura;x.fillRect(0,0,1080,1920);
+for(let k=0;k<24;k++){const xx=(k*173)%1080,yy=(k*317)%1920;x.beginPath();x.arc(xx,yy,1+(k%3),0,Math.PI*2);x.fillStyle="rgba(205,226,255,.24)";x.fill()}
+x.strokeStyle="rgba(186,214,255,.15)";x.lineWidth=2;kotak(28,28,1024,1864,42);x.stroke();
+x.save();kotak(394,72,292,66,33);x.fillStyle="rgba(200,225,255,.09)";x.fill();x.strokeStyle="rgba(210,232,255,.26)";x.stroke();teks("AYZA  /  SOUND ID",540,105,250,"800 20px sans-serif","#eaf4ff");x.restore();
+teks("YOUR MUSIC, YOUR UNIVERSE",540,205,850,"700 21px sans-serif","rgba(220,235,255,.58)");
+panel(62,300,380,430);teks("01  /  NOW PLAYING",252,342,330,"800 17px sans-serif","#9fcfff");
+x.save();kotak(91,376,322,245,18);x.clip();if(img)x.drawImage(img,91,376,322,245);else{const f=x.createLinearGradient(91,376,413,621);f.addColorStop(0,"#52718c");f.addColorStop(1,"#141c2b");x.fillStyle=f;x.fillRect(91,376,322,245);teks("AYZA",252,498,200,"900 40px sans-serif","rgba(255,255,255,.7)")}x.restore();x.strokeStyle="rgba(255,255,255,.38)";x.lineWidth=2;kotak(91,376,322,245,18);x.stroke();
+teks(judul,252,660,320,"800 27px sans-serif","#f5f8ff");teks(penyanyi,252,696,320,"500 19px sans-serif","rgba(220,232,248,.68)");
+panel(638,300,380,430);teks("02  /  LYRIC MOMENT",828,342,330,"800 17px sans-serif","#b7adff");
+const lirikBaris=bungkus("“"+lirik+"”","italic 700 29px sans-serif",300,5);x.textAlign="left";x.textBaseline="middle";x.font="italic 700 29px sans-serif";x.fillStyle="#f4f3ff";lirikBaris.forEach((v,n)=>x.fillText(v,680,425+n*47,300));x.fillStyle="rgba(183,173,255,.7)";x.font="700 15px sans-serif";x.fillText("BARIS YANG KENA",680,675);
+panel(62,1160,380,350);teks("03  /  LIVE SIGNAL",252,1202,330,"800 17px sans-serif","#83e6df");
+for(let n=0;n<46;n++){const h=16+((Math.sin(n*1.73+Math.floor(waktu*2))+1)*.5)*94;x.fillStyle=n/46<rasio?"rgba(119,230,224,.96)":"rgba(210,231,246,.22)";kotak(96+n*6.25,1280-h/2,3.5,h,2)}
+teks(fmt(waktu)+"  /  "+fmt(durasi),252,1410,300,"700 25px monospace","#f0f7ff");teks(durasi>0?"PLAYBACK PROGRESS":"READY TO PLAY",252,1460,300,"700 14px sans-serif","rgba(220,238,250,.5)");
+panel(638,1160,380,350);teks("04  /  PERSONAL SPACE",828,1202,330,"800 17px sans-serif","#ffca91");
+const isiCat=cat||"Simpan satu kalimat yang ingin kamu ingat dari lagu ini.";const catBaris=bungkus("“"+isiCat+"”","italic 700 25px sans-serif",300,4);x.textAlign="left";x.textBaseline="middle";x.font="italic 700 25px sans-serif";x.fillStyle="#fff5e9";catBaris.forEach((v,n)=>x.fillText(v,680,1285+n*42,300));teks(disukai?"SAVED TO FAVORITES":"A MOMENT TO KEEP",828,1455,300,"800 14px sans-serif",disukai?"#ffb6c9":"rgba(255,224,194,.56)");
+const cx=540,cy=900;x.save();x.shadowColor="rgba(83,169,255,.6)";x.shadowBlur=95;
+const bola=x.createRadialGradient(cx-90,cy-125,20,cx,cy,295);bola.addColorStop(0,"#bceaff");bola.addColorStop(.2,"#568ebc");bola.addColorStop(.48,"#283c67");bola.addColorStop(.78,"#111a31");bola.addColorStop(1,"#050a14");x.beginPath();x.arc(cx,cy,260,0,Math.PI*2);x.fillStyle=bola;x.fill();x.restore();
+for(let n=0;n<5;n++){x.beginPath();x.ellipse(cx,cy,286+n*13,118+n*12,-.48+n*.22,0,Math.PI*2);x.strokeStyle="rgba(157,205,255,"+(.46-n*.065)+")";x.lineWidth=n===0?5:2;x.stroke()}
+x.save();x.beginPath();x.arc(cx,cy,190,0,Math.PI*2);x.clip();if(img)x.drawImage(img,cx-190,cy-190,380,380);else{const f=x.createLinearGradient(cx-190,cy-190,cx+190,cy+190);f.addColorStop(0,"#82d7ec");f.addColorStop(.5,"#495b9d");f.addColorStop(1,"#10182c");x.fillStyle=f;x.fillRect(cx-190,cy-190,380,380)}
+const shade=x.createLinearGradient(0,cy-190,0,cy+190);shade.addColorStop(0,"rgba(4,10,20,.04)");shade.addColorStop(1,"rgba(4,10,20,.55)");x.fillStyle=shade;x.fillRect(cx-190,cy-190,380,380);x.restore();
+x.beginPath();x.arc(cx,cy,194,0,Math.PI*2);x.strokeStyle="rgba(235,247,255,.92)";x.lineWidth=5;x.stroke();
+for(let n=0;n<96;n++){const a=n/96*Math.PI*2-Math.PI/2,h=14+((Math.sin(n*2.2+Math.floor(waktu*3))+1)*.5)*45;x.beginPath();x.moveTo(cx+Math.cos(a)*215,cy+Math.sin(a)*215);x.lineTo(cx+Math.cos(a)*(215+h),cy+Math.sin(a)*(215+h));x.strokeStyle=n/96<=rasio?"rgba(151,235,255,.95)":"rgba(220,235,255,.3)";x.lineWidth=n%4===0?5:3;x.lineCap="round";x.stroke()}
+x.beginPath();x.arc(cx,cy,282,-Math.PI/2,-Math.PI/2+Math.PI*2*rasio);x.strokeStyle="#b4efff";x.lineWidth=6;x.lineCap="round";x.stroke();
+teks("A Y Z A",540,1555,650,"900 66px sans-serif","#f5f9ff");teks(judul,540,1630,900,"800 35px sans-serif","#dcecff");teks(penyanyi,540,1680,850,"500 25px sans-serif","rgba(222,235,250,.65)");
+x.strokeStyle="rgba(190,220,255,.25)";x.beginPath();x.moveTo(190,1740);x.lineTo(890,1740);x.stroke();teks("MAKE EVERY SONG A MEMORY",540,1790,780,"800 19px sans-serif","rgba(190,218,248,.72)");teks("@rataa_a123  •  AYZA MUSIC",540,1840,760,"700 17px sans-serif","rgba(255,255,255,.42)");teks(disukai?"♥  IN YOUR FAVORITES":"LISTEN TO YOUR OWN UNIVERSE",540,1882,760,"700 15px sans-serif",disukai?"#ffb5cb":"rgba(183,219,255,.62)");
+c.toBlob(async blob=>{if(!blob)return toast("Poster gagal dibuat");const berkas=new File([blob],"ayza-"+lagu[i].judul+".png",{type:"image/png"});const url=URL.createObjectURL(blob);const pilihan=await modalAyza({judul:"Poster Ayza",pesan:"Simpan atau bagikan poster musik personal kamu.",gambar:url,tombolOke:"Bagikan",tombolBatal:"Unduh"});if(pilihan===true){try{if(navigator.canShare&&navigator.canShare({files:[berkas]}))await navigator.share({files:[berkas],title:lagu[i].judul});else throw 0}catch(e){const a=document.createElement("a");a.href=url;a.download=berkas.name;a.click();toast("Poster diunduh")}}else{const a=document.createElement("a");a.href=url;a.download=berkas.name;document.body.appendChild(a);a.click();a.remove();toast("Poster diunduh, cek galeri / unduhan")}}, "image/png")};
+if(sampul[i]){const img=new Image();img.crossOrigin="anonymous";let beres=false;const jalan=v=>{if(beres)return;beres=true;buat(v)};img.onload=()=>jalan(img);img.onerror=()=>jalan(null);setTimeout(()=>jalan(null),4000);img.src=sampul[i]}else buat(null)};
 $("lompatReff").onclick=e=>{e.stopPropagation();siapkan();
 if(!barisL.length){if(audio.duration){audio.currentTime=audio.duration*.42;toast("⏭ Lompat ke tengah lagu")}return}
 const hitung={};barisL.forEach(b=>{const k=b.teks.toLowerCase().replace(/[^a-z0-9 ]/g,"").trim();if(k.length>8)hitung[k]=(hitung[k]||0)+1});
