@@ -488,7 +488,17 @@ const kutipan=judul.length<=22?kataAsik[(i+Math.floor(waktu/30))%kataAsik.length
 :["enaknya mabar sambil denger ini","gas, jangan di-skip","on repeat, no debat","rebahan dulu, lagu ini nemenin","putar lagi? gas lah"][(i+Math.floor(waktu/30))%5];
 
 /* latar luar transparan; hanya panel lagu dan kapsul kutipan yang menjadi kaca */
-x.clearRect(0,0,1080,1920);
+/* background ungu gelap polos, tanpa garis-garis */
+const dasar=x.createLinearGradient(0,0,1080,1920);
+dasar.addColorStop(0,"#35104d");dasar.addColorStop(.5,"#27093d");dasar.addColorStop(1,"#180426");
+x.fillStyle=dasar;x.fillRect(0,0,1080,1920);
+const cahaya=(bx,by,r,warna)=>{const g=x.createRadialGradient(bx,by,0,bx,by,r);
+g.addColorStop(0,warna);g.addColorStop(1,"rgba(0,0,0,0)");
+x.fillStyle=g;x.fillRect(bx-r,by-r,r*2,r*2)};
+cahaya(120,320,680,"rgba(190,90,255,.28)");
+cahaya(980,1500,700,"rgba(220,70,200,.22)");
+
+
 
 /* island Ayza */
 x.save();x.shadowColor="rgba(0,0,0,.5)";x.shadowBlur=28;x.shadowOffsetY=12;
