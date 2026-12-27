@@ -181,7 +181,7 @@ let audio=$("audio"),cadangan=$("audio2"),cross=false,crossKe=-1,toastT;
 const toast=p=>{$("toast").textContent=p;$("toast").classList.add("tampil");clearTimeout(toastT);toastT=setTimeout(()=>$("toast").classList.remove("tampil"),2200)};
 const ikon={acak:'<path d="M4 7h4l8 10h4M4 17h4l2.5-3M13.5 10L16 7h4m-3-3 3 3-3 3m0 4 3 3-3 3"/>',ulang:'<path d="M17 3.5 20.5 7 17 10.5M20.5 7H8a4.5 4.5 0 0 0-4.5 4.5m3.5 9L3.5 17 7 13.5M3.5 17H16a4.5 4.5 0 0 0 4.5-4.5"/>',cepat:'<path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5z"/>',tambah:'<path d="M4 6h11M4 11h11M4 16h7m10.5-2v7M14 17.5h7"/>',bulan:'<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',antre:'<path d="M4 6h13M4 12h13M4 18h8m-8-3 5 3-5 3z"/>',kartu:'<rect x="4" y="3" width="16" height="18" rx="3"/><circle cx="12" cy="10" r="3.2"/><path d="M7.5 18h9"/>',bass:'<path d="M4 9v6h4l5 4V5L8 9H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',hujan:'<path d="M7 15a4.5 4.5 0 1 1 .8-8.9A5.5 5.5 0 0 1 18.5 8 3.8 3.8 0 0 1 17.5 15zM8 18l-1 3M12.5 18l-1 3M17 18l-1 3"/>',profil:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',lirik:'<path d="M5 4h14v13H9l-4 3zM9 9h6M9 13h4"/>',catat:'<path d="M6 3h9l4 4v14H6zM9 12h6M9 16h6"/>',stat:'<path d="M5 20V10M12 20V4M19 20v-8"/>',timer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',atur:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>'};
 const svgIkon=n=>'<svg viewBox="0 0 24 24">'+ikon[n]+'</svg>';
-$("modeBaris").innerHTML=[["modeAcak","acak","Acak"],["modeUlang","ulang",'<span id="labelUlang">Ulang</span>'],["kecepatan","cepat",'<span id="labelKecepatan">1x</span>'],["masukPlaylist","tambah","Playlist"],["timerTidur","bulan",'<span id="labelTimer">Timer tidur</span>'],["lihatAntrean","antre",'<span id="labelAntrean">Antrean</span>'],["kartuLagu","kartu","Kartu"],["modeBass","bass","Bass"],["modeHujan","hujan","Hujan"]].map(x=>'<button class="mode" id="'+x[0]+'">'+svgIkon(x[1])+"<span>"+x[2]+"</span></button>").join("");
+$("modeBaris").innerHTML=[["modeAcak","acak","Acak"],["modeUlang","ulang",'<span id="labelUlang">Ulang</span>'],["kecepatan","cepat",'<span id="labelKecepatan">1x</span>'],["masukPlaylist","tambah","Playlist"],["timerTidur","bulan",'<span id="labelTimer">Timer tidur</span>'],["lihatAntrean","antre",'<span id="labelAntrean">Antrean</span>'],["kartuLagu","kartu","Kartu"],["modeBass","bass","Bass"],["modeHujan","hujan","Ambient"]].map(x=>'<button class="mode" id="'+x[0]+'">'+svgIkon(x[1])+"<span>"+x[2]+"</span></button>").join("");
 $("isiMenu").innerHTML=[["profil","profil","Profil","Foto, nama, dan statistikmu"],["playlist","antre","Playlist kamu","Semua playlist buatanmu"],["lirik","lirik","Baris lirik favorit","Baris yang kena di kamu"],["catatan","catat","Catatanmu","Catatan di tiap lagu"],["statistik","stat","Statistik dengar","Seberapa jauh kamu mendengar"],["timer","timer","Timer tidur","Berhenti sendiri nanti"],["pengaturan","atur","Pengaturan","Tentang aplikasi dan pembuatnya"]].map(x=>'<button class="itemMenu" data-menu="'+x[0]+'"><span class="ikonMenu">'+svgIkon(x[1])+"</span><span>"+x[2]+"<small>"+x[3]+"</small></span></button>").join("");
 const navIkon=['<path class="bentuk" d="M12 2.6 21 10.2c.5.4.5 1.3-.3 1.3H19v8.3c0 .8-.5 1.3-1.3 1.3h-3.4c-.8 0-1.3-.5-1.3-1.3v-5.1c0-.8-.5-1.3-1.3-1.3h-1.4c-.8 0-1.3.5-1.3 1.3v5.1c0 .8-.5 1.3-1.3 1.3H4.3C3.5 21.1 3 20.6 3 19.8v-8.3H1.3c-.8 0-1.1-.9-.4-1.3z"/>','<path class="bentuk" fill-rule="evenodd" d="M10.8 2.8a8 8 0 1 0 4.4 14.3l4.4 4.4a1.7 1.7 0 0 0 2.4-2.4l-4.4-4.4a8 8 0 0 0-6.8-11.9zm0 2.8a5.2 5.2 0 1 1 0 10.4 5.2 5.2 0 0 1 0-10.4z"/>','<rect class="bentuk" x="3" y="3.4" width="4" height="17.2" rx="1.6"/><rect class="bentuk" x="9" y="3.4" width="4" height="17.2" rx="1.6"/><rect class="bentuk" x="15.7" y="4.2" width="4" height="16.6" rx="1.6" transform="rotate(11 17.7 12.5)"/>'];
 $("nav").insertAdjacentHTML("beforeend",[["beranda","Beranda"],["cari","Cari"],["koleksi","Koleksi Kamu"]].map((x,n)=>'<button data-nav="'+x[0]+'"><span class="ikonNav"><svg viewBox="0 0 24 24">'+navIkon[n]+navIkon[n].replaceAll("bentuk","gradasi")+'<ellipse class="kilau" cx="8.4" cy="7.6" rx="2.4" ry="1.2" transform="rotate(-38 8.4 7.6)"/></svg></span><span class="labelNav">'+x[1]+"</span></button>").join(""));
@@ -198,20 +198,50 @@ function pasang(el,n){if(!el)return;if(sampul[n]){el.style.background="";el.styl
 function perbaruiIsland(){const tampil=terpasang>-1&&$("layarPemutar").classList.contains("sembunyi");$("island").classList.toggle("tampil",tampil);if(terpasang>-1){$("islandJudul").textContent=lagu[i].judul;pasang($("islandSampul"),i)}}
 $("island").onclick=()=>{if(terpasang>-1)masukPemutarHalus()};
 var dataF=null;
-let hujanCtx=null,hujanGain=null,hujanNyala=false;
-function buatSuaraHujan(){hujanCtx=new(window.AudioContext||window.webkitAudioContext)();
-const buffer=hujanCtx.createBuffer(1,hujanCtx.sampleRate*2,hujanCtx.sampleRate),data=buffer.getChannelData(0);let terakhir=0;
-for(let n=0;n<data.length;n++){const putih=Math.random()*2-1;terakhir=(terakhir+.02*putih)/1.02;data[n]=(terakhir*3.2+putih*.12)*.55}
-const sumber=hujanCtx.createBufferSource();sumber.buffer=buffer;sumber.loop=true;
-const saring=hujanCtx.createBiquadFilter();saring.type="lowpass";saring.frequency.value=1400;
-const saring2=hujanCtx.createBiquadFilter();saring2.type="highpass";saring2.frequency.value=350;
-hujanGain=hujanCtx.createGain();hujanGain.gain.value=0;
-sumber.connect(saring).connect(saring2).connect(hujanGain).connect(hujanCtx.destination);sumber.start()}
-function toggleHujan(){if(!hujanCtx)buatSuaraHujan();hujanCtx.resume();hujanNyala=!hujanNyala;
-$("modeHujan").classList.toggle("aktif",hujanNyala);const t=hujanCtx.currentTime;
-hujanGain.gain.cancelScheduledValues(t);hujanGain.gain.setValueAtTime(hujanGain.gain.value,t);
-hujanGain.gain.linearRampToValueAtTime(hujanNyala?.16:0,t+1.2);
-toast(hujanNyala?"Mode hujan nyala 🌧":"Mode hujan mati");if(hujanNyala&&navigator.vibrate)navigator.vibrate(30)}
+let ambientCtx=null,ambientGain=null,ambientSource=null,ambientFilter=null,ambientFilter2=null,ambientLfo=null,ambientLfoGain=null,ambientAktif=false,ambientPilihan="";
+const ambientPreset={
+ "Ocean Waves":{low:520,high:65,gain:.15,lfo:.075,depth:150},
+ "Forest Ambience":{low:7200,high:900,gain:.055,lfo:.19,depth:500},
+ "Fireplace":{low:1150,high:100,gain:.12,lfo:2.2,depth:35},
+ "Flowing Water":{low:2600,high:420,gain:.095,lfo:.32,depth:240},
+ "Night Ambience":{low:8500,high:2100,gain:.038,lfo:4.2,depth:900},
+ "White Noise":{low:9000,high:120,gain:.045,lfo:0,depth:0}
+};
+function siapkanAmbient(){
+ ambientCtx=new(window.AudioContext||window.webkitAudioContext)();
+ const buffer=ambientCtx.createBuffer(1,ambientCtx.sampleRate*4,ambientCtx.sampleRate),data=buffer.getChannelData(0);
+ let last=0;for(let n=0;n<data.length;n++){const w=Math.random()*2-1;last=last*.72+w*.28;data[n]=w*.72+last*.28}
+ ambientSource=ambientCtx.createBufferSource();ambientSource.buffer=buffer;ambientSource.loop=true;
+ ambientFilter=ambientCtx.createBiquadFilter();ambientFilter.type="lowpass";
+ ambientFilter2=ambientCtx.createBiquadFilter();ambientFilter2.type="highpass";
+ ambientGain=ambientCtx.createGain();ambientGain.gain.value=0;
+ ambientSource.connect(ambientFilter).connect(ambientFilter2).connect(ambientGain).connect(ambientCtx.destination);
+ ambientLfo=ambientCtx.createOscillator();ambientLfo.type="sine";ambientLfoGain=ambientCtx.createGain();ambientLfoGain.gain.value=0;
+ ambientLfo.connect(ambientLfoGain).connect(ambientFilter.frequency);ambientLfo.start();ambientSource.start();
+}
+function terapkanAmbient(nama){
+ if(!ambientCtx)siapkanAmbient();
+ const p=ambientPreset[nama];if(!p)return;
+ ambientPilihan=nama;const t=ambientCtx.currentTime;
+ ambientFilter.frequency.setTargetAtTime(p.low,t,.18);ambientFilter2.frequency.setTargetAtTime(p.high,t,.18);
+ ambientLfo.frequency.setTargetAtTime(p.lfo||.1,t,.18);ambientLfoGain.gain.setTargetAtTime(p.depth,t,.18);
+ ambientGain.gain.cancelScheduledValues(t);ambientGain.gain.setTargetAtTime(ambientAktif?p.gain:0,t,.2);
+ $("modeHujan").classList.toggle("aktif",ambientAktif);
+ $("modeHujan").querySelector("span").textContent=nama;
+ toast(nama+" dipilih");
+}
+async function bukaAmbient(){
+ const pilihan=await modalAyza({judul:"Ambient Sounds",pesan:"Pilih suara latar. Musik utama tetap berjalan.",tombolOke:"Tutup",pilihan:[
+ {nilai:"Ocean Waves",label:"Ocean Waves",sub:"Ombak laut yang lembut"},
+ {nilai:"Forest Ambience",label:"Forest Ambience",sub:"Suasana hutan dan dedaunan"},
+ {nilai:"Fireplace",label:"Fireplace",sub:"Gemerisik api yang hangat"},
+ {nilai:"Flowing Water",label:"Flowing Water",sub:"Aliran air sungai"},
+ {nilai:"Night Ambience",label:"Night Ambience",sub:"Suasana malam yang tenang"},
+ {nilai:"White Noise",label:"White Noise",sub:"Dengung stabil"}
+ ]});
+ if(pilihan) {if(ambientCtx)await ambientCtx.resume();terapkanAmbient(pilihan);ambientAktif=true;const p=ambientPreset[pilihan];ambientGain.gain.setTargetAtTime(p.gain,ambientCtx.currentTime,.2)}
+}
+function toggleAmbient(){if(!ambientAktif){bukaAmbient();return}ambientAktif=false;const t=ambientCtx.currentTime;ambientGain.gain.cancelScheduledValues(t);ambientGain.gain.setTargetAtTime(0,t,.18);$("modeHujan").classList.remove("aktif");$("modeHujan").querySelector("span").textContent="Ambient";toast("Ambient Sounds dimatikan")}
 let goyangTerakhir=0;
 window.addEventListener("devicemotion",e=>{const a=e.accelerationIncludingGravity;if(!a)return;
 const kekuatan=Math.abs(a.x)+Math.abs(a.y)+Math.abs(a.z),sekarang=Date.now();
@@ -413,7 +443,7 @@ $("timerTidur").onclick=pilihTimer;
 $("modeBass").onclick=()=>{siapkan();bassNyala=!bassNyala;$("modeBass").classList.toggle("aktif",bassNyala);
 if(filterBass&&konteks){const t=konteks.currentTime;filterBass.gain.cancelScheduledValues(t);filterBass.gain.setValueAtTime(filterBass.gain.value,t);filterBass.gain.linearRampToValueAtTime(bassNyala?13:0,t+.35)}
 toast(bassNyala?"Bass nyala 🔊":"Bass mati");if(bassNyala&&navigator.vibrate)navigator.vibrate(40)};
-$("modeHujan").onclick=toggleHujan;
+$("modeHujan").onclick=toggleAmbient;
 $("lihatAntrean").onclick=async()=>{if(!antrean.length)return toast("Antrean kosong");const x=await modalAyza({judul:"Antrean",pesan:"Ketuk buat lompat ke lagu itu.",pilihan:antrean.map((n,idx)=>({label:lagu[n].judul,sub:lagu[n].penyanyi,sampul:n,nilai:idx}))});if(x!==null&&x!==undefined&&x!==true){const n=antrean[x];antrean.splice(0,x+1);bukaPemutar(n)}};
 $("kartuLagu").onclick=()=>{toast("Bikin kartu...");
 const buat=(img)=>{const c=document.createElement("canvas");c.width=1080;c.height=1500;const x=c.getContext("2d");
