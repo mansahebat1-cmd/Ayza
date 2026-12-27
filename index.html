@@ -487,9 +487,25 @@ judul+" nemenin sampai pagi"
 const kutipan=judul.length<=22?kataAsik[(i+Math.floor(waktu/30))%kataAsik.length]
 :["enaknya mabar sambil denger ini","gas, jangan di-skip","on repeat, no debat","rebahan dulu, lagu ini nemenin","putar lagi? gas lah"][(i+Math.floor(waktu/30))%5];
 
-/* latar luar transparan; panel dan kapsul memakai efek Liquid Glass netral */
-
-
+/* satu bidang kaca Liquid Glass sebagai latar pembungkus seluruh komposisi */
+x.save();
+x.shadowColor="rgba(0,0,0,.20)";x.shadowBlur=42;x.shadowOffsetY=16;
+kotak(30,30,1020,1860,76);x.fillStyle="rgba(224,232,240,.18)";x.fill();
+x.shadowColor="transparent";
+x.save();kotak(30,30,1020,1860,76);x.clip();
+const kilauLatar=x.createLinearGradient(30,30,1050,1890);
+kilauLatar.addColorStop(0,"rgba(255,255,255,.24)");
+kilauLatar.addColorStop(.22,"rgba(255,255,255,.08)");
+kilauLatar.addColorStop(.58,"rgba(210,222,235,.06)");
+kilauLatar.addColorStop(1,"rgba(255,255,255,.16)");
+x.fillStyle=kilauLatar;x.fillRect(30,30,1020,1860);
+const cahayaKaca=x.createRadialGradient(220,180,0,220,180,900);
+cahayaKaca.addColorStop(0,"rgba(255,255,255,.12)");
+cahayaKaca.addColorStop(1,"rgba(255,255,255,0)");
+x.fillStyle=cahayaKaca;x.fillRect(30,30,1020,1860);
+x.restore();
+kotak(30,30,1020,1860,76);x.strokeStyle="rgba(255,255,255,.62)";x.lineWidth=3;x.stroke();
+x.restore();
 
 /* island Ayza */
 x.save();x.shadowColor="rgba(0,0,0,.5)";x.shadowBlur=28;x.shadowOffsetY=12;
