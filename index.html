@@ -487,15 +487,19 @@ judul+" nemenin sampai pagi"
 const kutipan=judul.length<=22?kataAsik[(i+Math.floor(waktu/30))%kataAsik.length]
 :["enaknya mabar sambil denger ini","gas, jangan di-skip","on repeat, no debat","rebahan dulu, lagu ini nemenin","putar lagi? gas lah"][(i+Math.floor(waktu/30))%5];
 
-/* background putih buram seperti mini player */
+/* background liquid glass putih susu, buram halus dan tidak tembus pandang */
 x.clearRect(0,0,1080,1920);
 x.save();
 kotak(24,24,1032,1872,64);
-x.fillStyle="rgba(255,255,255,.12)";x.fill();
-x.strokeStyle="rgba(255,255,255,.3)";x.lineWidth=3;x.stroke();
+x.fillStyle="rgba(235,238,247,.97)";x.fill();
 const kabut=x.createLinearGradient(24,24,1056,1896);
-kabut.addColorStop(0,"rgba(255,255,255,.10)");kabut.addColorStop(.5,"rgba(255,255,255,.015)");kabut.addColorStop(1,"rgba(255,255,255,.07)");
+kabut.addColorStop(0,"rgba(255,255,255,.98)");kabut.addColorStop(.38,"rgba(239,241,248,.96)");kabut.addColorStop(1,"rgba(218,224,237,.97)");
 x.fillStyle=kabut;kotak(24,24,1032,1872,64);x.fill();
+const kilauLuar=x.createLinearGradient(24,24,24,520);
+kilauLuar.addColorStop(0,"rgba(255,255,255,.72)");kilauLuar.addColorStop(1,"rgba(255,255,255,0)");
+x.fillStyle=kilauLuar;kotak(24,24,1032,500,64);x.fill();
+x.strokeStyle="rgba(255,255,255,.95)";x.lineWidth=4;x.stroke();
+x.strokeStyle="rgba(170,180,202,.35)";x.lineWidth=2;kotak(34,34,1012,1852,56);x.stroke();
 x.restore();
 
 /* island Ayza */
