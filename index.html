@@ -487,16 +487,7 @@ judul+" nemenin sampai pagi"
 const kutipan=judul.length<=22?kataAsik[(i+Math.floor(waktu/30))%kataAsik.length]
 :["enaknya mabar sambil denger ini","gas, jangan di-skip","on repeat, no debat","rebahan dulu, lagu ini nemenin","putar lagi? gas lah"][(i+Math.floor(waktu/30))%5];
 
-/* latar luar transparan; hanya panel lagu dan kapsul kutipan yang menjadi kaca */
-/* background ungu gelap polos, tanpa garis-garis */
-const dasar=x.createLinearGradient(0,0,1080,1920);
-dasar.addColorStop(0,"#35104d");dasar.addColorStop(.5,"#27093d");dasar.addColorStop(1,"#180426");
-x.fillStyle=dasar;x.fillRect(0,0,1080,1920);
-const cahaya=(bx,by,r,warna)=>{const g=x.createRadialGradient(bx,by,0,bx,by,r);
-g.addColorStop(0,warna);g.addColorStop(1,"rgba(0,0,0,0)");
-x.fillStyle=g;x.fillRect(bx-r,by-r,r*2,r*2)};
-cahaya(120,320,680,"rgba(190,90,255,.28)");
-cahaya(980,1500,700,"rgba(220,70,200,.22)");
+/* latar luar transparan; panel dan kapsul memakai efek Liquid Glass netral */
 
 
 
@@ -525,16 +516,21 @@ x.restore();
 x.beginPath();x.arc(cx,cy,150,0,7);x.strokeStyle="rgba(255,255,255,.7)";x.lineWidth=3;x.stroke();
 x.beginPath();x.arc(cx,cy,24,0,7);x.fillStyle="#000";x.fill();x.strokeStyle="#fff";x.stroke();
 
-/* panel kaca lavender persis warna kartu Auvalys */
+/* panel Liquid Glass: blur tipis, tint netral transparan, highlight dan tepi kaca */
 x.save();x.translate(540,890);x.rotate(-.07);
-x.shadowColor="rgba(0,0,0,.45)";x.shadowBlur=60;x.shadowOffsetY=34;
-kotak(-400,-540,800,1080,56);x.fillStyle="rgba(198,182,235,.46)";x.fill();
+x.shadowColor="rgba(0,0,0,.28)";x.shadowBlur=54;x.shadowOffsetY=28;
+kotak(-400,-540,800,1080,56);x.fillStyle="rgba(224,232,240,.16)";x.fill();
 x.shadowColor="transparent";
 x.save();kotak(-400,-540,800,1080,56);x.clip();
+const lapisanKaca=document.createElement("canvas");lapisanKaca.width=1080;lapisanKaca.height=1920;
+lapisanKaca.getContext("2d").drawImage(c,0,0);
+x.save();x.filter="blur(18px)";x.globalAlpha=.82;x.drawImage(lapisanKaca,-540,-890);x.restore();
+x.fillStyle="rgba(226,234,242,.16)";x.fillRect(-400,-540,800,1080);
 const kilau=x.createLinearGradient(-400,-540,400,540);
-kilau.addColorStop(0,"rgba(255,255,255,.30)");kilau.addColorStop(.4,"rgba(255,255,255,0)");
+kilau.addColorStop(0,"rgba(255,255,255,.38)");kilau.addColorStop(.28,"rgba(255,255,255,.10)");kilau.addColorStop(.62,"rgba(255,255,255,0)");
+kilau.addColorStop(1,"rgba(255,255,255,.08)");
 x.fillStyle=kilau;x.fillRect(-400,-540,800,1080);x.restore();
-kotak(-400,-540,800,1080,56);x.strokeStyle="rgba(255,255,255,.65)";x.lineWidth=3;x.stroke();
+kotak(-400,-540,800,1080,56);x.strokeStyle="rgba(255,255,255,.72)";x.lineWidth=3;x.stroke();
 
 teks("◉ Ayza",-330,-462,260,"900 40px sans-serif","#fff");
 teks("•••",330,-462,120,"900 44px sans-serif","rgba(255,255,255,.85)","right");
@@ -568,14 +564,18 @@ x.fillRect(-17,470,12,44);x.fillRect(7,470,12,44);
 segitiga(140,492,1);x.fillRect(165,473,7,38);
 x.restore();
 
-/* kapsul kata-kata lavender, ukuran sama kayak kotak sebelumnya */
-x.save();x.shadowColor="rgba(0,0,0,.35)";x.shadowBlur=36;x.shadowOffsetY=18;
-kotak(76,1560,928,185,92);x.fillStyle="rgba(198,182,235,.46)";x.fill();x.restore();
+/* kapsul kutipan Liquid Glass dengan blur tipis dan tint netral */
+x.save();x.shadowColor="rgba(0,0,0,.24)";x.shadowBlur=30;x.shadowOffsetY=14;
+kotak(76,1560,928,185,92);x.fillStyle="rgba(224,232,240,.16)";x.fill();x.restore();
 x.save();kotak(76,1560,928,185,92);x.clip();
+const kacaKutipan=document.createElement("canvas");kacaKutipan.width=1080;kacaKutipan.height=1920;
+kacaKutipan.getContext("2d").drawImage(c,0,0);
+x.save();x.filter="blur(14px)";x.globalAlpha=.82;x.drawImage(kacaKutipan,0,0);x.restore();
+x.fillStyle="rgba(226,234,242,.16)";x.fillRect(76,1560,928,185);
 const kilauKapsul=x.createLinearGradient(76,1560,1004,1745);
-kilauKapsul.addColorStop(0,"rgba(255,255,255,.26)");kilauKapsul.addColorStop(.45,"rgba(255,255,255,0)");
+kilauKapsul.addColorStop(0,"rgba(255,255,255,.36)");kilauKapsul.addColorStop(.5,"rgba(255,255,255,.06)");kilauKapsul.addColorStop(1,"rgba(255,255,255,.12)");
 x.fillStyle=kilauKapsul;x.fillRect(76,1560,928,185);x.restore();
-kotak(76,1560,928,185,92);x.strokeStyle="rgba(255,255,255,.6)";x.lineWidth=3;x.stroke();
+kotak(76,1560,928,185,92);x.strokeStyle="rgba(255,255,255,.72)";x.lineWidth=3;x.stroke();
 teks(kutipan,540,1652,850,"italic 800 46px sans-serif","#fff","center");
 
 c.toBlob(async blob=>{if(!blob)return toast("Kartunya gagal dibuat");
