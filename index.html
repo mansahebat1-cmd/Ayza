@@ -98,7 +98,7 @@ input[type=range]{accent-color:#fff;height:28px;padding:0;border:none;background
 .mode svg{width:17px;height:17px}.mode.aktif{background:linear-gradient(135deg,#fff,#d9fbe8);color:#111}.mode.aktif svg{stroke:#111}
 .kotakLirik{border-radius:24px;padding:18px;text-align:left;cursor:pointer}.barisLabel{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.labelLirik{font-size:13px;font-weight:800}
 #lompatReff{padding:8px 16px;border-radius:99px;font-size:13px;font-weight:900;background:#fff;color:#111;border:1px solid rgba(255,255,255,.6)}
-#lirik{position:relative;max-height:300px;overflow-y:auto;scrollbar-width:none;padding:110px 0}.barisLirik{position:relative;font-size:21px;font-weight:800;line-height:1.45;padding:8px 6px 8px 26px;opacity:.32;cursor:pointer}.barisLirik.sudah{opacity:.55}.barisLirik.nyala{opacity:1}.barisLirik.tersimpan::before{content:"♥";position:absolute;left:4px;color:#ff5da2}
+#lirik{position:relative;height:300px;max-height:300px;overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none;scrollbar-width:none;padding:110px 0}.barisLirik{position:relative;font-size:21px;font-weight:800;line-height:1.45;padding:8px 6px 8px 26px;opacity:.32;cursor:pointer}.barisLirik.sudah{opacity:.55}.barisLirik.nyala{opacity:1}.barisLirik.tersimpan::before{content:"♥";position:absolute;left:4px;color:#ff5da2}
 .kata{color:rgba(255,255,255,.38)}.sudah .kata{color:rgba(255,255,255,.72)}.kata.lewat,.kata.sekarang{color:#fff}.kata.sekarang{text-shadow:0 0 18px #fff}.lirikBiasa{line-height:1.6;white-space:pre-wrap}
 .ketuk{display:block;width:100%;padding:20px 0 6px;text-align:center;font-weight:700;color:rgba(255,255,255,.55)}.ketuk small{display:block;color:rgba(255,255,255,.34)}.isiTentang{display:none}.isiTentang.buka{display:block}.kotakTentang{margin-top:14px;border-radius:24px;padding:18px;text-align:left;line-height:1.75;white-space:pre-line}.barisTentang{display:flex;justify-content:space-between;gap:16px;margin-top:10px}.barisTentang span{color:rgba(255,255,255,.55)}
 #layarPenuh{position:fixed;inset:0;z-index:100;padding:10px 18px 18px;background:#000;display:flex;flex-direction:column;transform:translateY(102%);opacity:.4;transition:transform .58s cubic-bezier(.22,1,.36,1),opacity .45s;will-change:transform}
@@ -325,7 +325,7 @@ function nyalaLirik(){if(!barisL.length)return;const t=audio.currentTime+geserLi
 if(aktif!==nyala){barisL.forEach((b,n)=>{b.el.classList.toggle("nyala",n===aktif);b.el.classList.toggle("sudah",n<aktif)});nyala=aktif;
 if(aktif>-1){lirikMini(barisL[aktif].teks);
 if(Date.now()>tahanScrollSampai){const wadah=$("lirik"),el=barisL[aktif].el,tujuan=el.offsetTop-wadah.clientHeight/2+el.offsetHeight/2;
-if(Math.abs(wadah.scrollTop-tujuan)>24){scrollOtomatis=true;wadah.scrollTo({top:tujuan,behavior:"smooth"});setTimeout(()=>scrollOtomatis=false,650)}}}}
+if(Math.abs(wadah.scrollTop-tujuan)>24){scrollOtomatis=true;wadah.scrollTo({top:tujuan,behavior:"instant"});setTimeout(()=>scrollOtomatis=false,650)}}}}
 if(aktif>-1){const mulai=barisL[aktif].w,akhir=barisL[aktif+1]?barisL[aktif+1].w:mulai+4,jalan=Math.min(1,Math.max(0,(t-mulai)/(akhir-mulai)));barisL[aktif].kata.forEach(k=>k.el.className="kata "+(jalan>=k.selesai?"lewat":jalan>=k.mulai?"sekarang":""))}}
 const semuaLayar=["layarDashboard","layarPlaylist","layarCari","layarProfil","layarPengaturan","layarPembuat","layarPemutar"];
 const posisiScroll={};
