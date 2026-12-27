@@ -487,20 +487,47 @@ judul+" nemenin sampai pagi"
 const kutipan=judul.length<=22?kataAsik[(i+Math.floor(waktu/30))%kataAsik.length]
 :["enaknya mabar sambil denger ini","gas, jangan di-skip","on repeat, no debat","rebahan dulu, lagu ini nemenin","putar lagi? gas lah"][(i+Math.floor(waktu/30))%5];
 
-/* background liquid glass putih susu, buram halus dan tidak tembus pandang */
+/* background Liquid Glass: transparan, berlapis, dengan bias cahaya */
 x.clearRect(0,0,1080,1920);
 x.save();
-kotak(24,24,1032,1872,64);
-x.fillStyle="rgba(235,238,247,.97)";x.fill();
-const kabut=x.createLinearGradient(24,24,1056,1896);
-kabut.addColorStop(0,"rgba(255,255,255,.98)");kabut.addColorStop(.38,"rgba(239,241,248,.96)");kabut.addColorStop(1,"rgba(218,224,237,.97)");
-x.fillStyle=kabut;kotak(24,24,1032,1872,64);x.fill();
-const kilauLuar=x.createLinearGradient(24,24,24,520);
-kilauLuar.addColorStop(0,"rgba(255,255,255,.72)");kilauLuar.addColorStop(1,"rgba(255,255,255,0)");
-x.fillStyle=kilauLuar;kotak(24,24,1032,500,64);x.fill();
-x.strokeStyle="rgba(255,255,255,.95)";x.lineWidth=4;x.stroke();
-x.strokeStyle="rgba(170,180,202,.35)";x.lineWidth=2;kotak(34,34,1012,1852,56);x.stroke();
+kotak(24,24,1032,1872,64);x.clip();
+/* lapisan kaca tipis, bukan bidang putih solid */
+const dasarKaca=x.createLinearGradient(80,40,1000,1880);
+dasarKaca.addColorStop(0,"rgba(255,255,255,.19)");
+dasarKaca.addColorStop(.28,"rgba(222,231,255,.075)");
+dasarKaca.addColorStop(.62,"rgba(255,255,255,.035)");
+dasarKaca.addColorStop(1,"rgba(174,190,230,.13)");
+x.fillStyle=dasarKaca;x.fillRect(24,24,1032,1872);
+/* pantulan cair yang melengkung di permukaan kaca */
+const pantulanAtas=x.createLinearGradient(0,24,0,620);
+pantulanAtas.addColorStop(0,"rgba(255,255,255,.48)");
+pantulanAtas.addColorStop(.22,"rgba(255,255,255,.13)");
+pantulanAtas.addColorStop(1,"rgba(255,255,255,0)");
+x.fillStyle=pantulanAtas;x.fillRect(24,24,1032,596);
+const biasSisi=x.createLinearGradient(24,0,330,0);
+biasSisi.addColorStop(0,"rgba(255,255,255,.27)");
+biasSisi.addColorStop(.45,"rgba(210,224,255,.055)");
+biasSisi.addColorStop(1,"rgba(255,255,255,0)");
+x.fillStyle=biasSisi;x.fillRect(24,24,330,1872);
+const biasBawah=x.createLinearGradient(0,1300,0,1896);
+biasBawah.addColorStop(0,"rgba(255,255,255,0)");
+biasBawah.addColorStop(1,"rgba(195,211,255,.16)");
+x.fillStyle=biasBawah;x.fillRect(24,1300,1032,596);
+/* garis-garis caustic halus memberi kesan permukaan kaca melengkung */
+x.save();x.globalCompositeOperation="screen";
+x.beginPath();x.moveTo(72,250);x.bezierCurveTo(260,80,520,105,760,210);x.bezierCurveTo(900,270,980,250,1030,190);
+x.strokeStyle="rgba(255,255,255,.24)";x.lineWidth=13;x.stroke();
+x.beginPath();x.moveTo(48,1510);x.bezierCurveTo(250,1600,390,1570,560,1500);x.bezierCurveTo(760,1420,900,1450,1032,1530);
+x.strokeStyle="rgba(210,224,255,.12)";x.lineWidth=22;x.stroke();
 x.restore();
+x.restore();
+/* tepi kaca berlapis: highlight luar dan refraksi tipis di sisi dalam */
+kotak(24,24,1032,1872,64);
+x.strokeStyle="rgba(255,255,255,.78)";x.lineWidth=4;x.stroke();
+kotak(32,32,1016,1856,58);
+x.strokeStyle="rgba(210,225,255,.30)";x.lineWidth=3;x.stroke();
+kotak(39,39,1002,1842,52);
+x.strokeStyle="rgba(255,255,255,.18)";x.lineWidth=2;x.stroke();
 
 /* island Ayza */
 x.save();x.shadowColor="rgba(0,0,0,.5)";x.shadowBlur=28;x.shadowOffsetY=12;
