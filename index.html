@@ -472,18 +472,23 @@ const teks=(s,cx,cy,maks,font,warna,align="left")=>{x.font=font;x.fillStyle=warn
 const judul=lagu[i].judul,penyanyi=lagu[i].penyanyi;
 const durasi=Number.isFinite(audio.duration)?audio.duration:0,waktu=Math.max(0,audio.currentTime||0);
 const rasio=durasi>0?Math.min(1,waktu/durasi):0,disukai=favorit.has(i);
-const kataAsik=["lagu ini enak banget 🎧","putar lagi, yuk","nyaman banget ini","sekali dengar, nagih","vibes-nya dapet banget","dengar ini auto adem","teman santai paling pas","favorit baru, nih ✨","enak didengar terus","lagunya nagih parah"];
-const kutipan=kataAsik[(i+Math.floor(waktu/30))%kataAsik.length];
+const kataAsik=[
+judul+", enaknya mabar",
+"mabar sambil "+judul+"?",
+"gas "+judul+", jangan di-skip",
+judul+" dulu, galau kemudian",
+"putar "+judul+", auto senyum",
+judul+" on repeat, no debat",
+"denger "+judul+" sambil rebahan",
+judul+" lagi? gas lah",
+"skip? nggak dulu, "+judul+" nih",
+judul+" nemenin sampai pagi"
+];
+const kutipan=judul.length<=22?kataAsik[(i+Math.floor(waktu/30))%kataAsik.length]
+:["enaknya mabar sambil denger ini","gas, jangan di-skip","on repeat, no debat","rebahan dulu, lagu ini nemenin","putar lagi? gas lah"][(i+Math.floor(waktu/30))%5];
 
-/* background ungu gelap polos, tanpa garis-garis */
-const dasar=x.createLinearGradient(0,0,1080,1920);
-dasar.addColorStop(0,"#35104d");dasar.addColorStop(.5,"#27093d");dasar.addColorStop(1,"#180426");
-x.fillStyle=dasar;x.fillRect(0,0,1080,1920);
-const cahaya=(bx,by,r,warna)=>{const g=x.createRadialGradient(bx,by,0,bx,by,r);
-g.addColorStop(0,warna);g.addColorStop(1,"rgba(0,0,0,0)");
-x.fillStyle=g;x.fillRect(bx-r,by-r,r*2,r*2)};
-cahaya(120,320,680,"rgba(190,90,255,.28)");
-cahaya(980,1500,700,"rgba(220,70,200,.22)");
+/* background bening transparan kayak kartu Auvalys, yang berwarna cuma kartunya */
+x.clearRect(0,0,1080,1920);
 
 /* island Ayza */
 x.save();x.shadowColor="rgba(0,0,0,.5)";x.shadowBlur=28;x.shadowOffsetY=12;
@@ -510,7 +515,7 @@ x.restore();
 x.beginPath();x.arc(cx,cy,150,0,7);x.strokeStyle="rgba(255,255,255,.7)";x.lineWidth=3;x.stroke();
 x.beginPath();x.arc(cx,cy,24,0,7);x.fillStyle="#000";x.fill();x.strokeStyle="#fff";x.stroke();
 
-/* panel kaca lavender bening miring, satu kotak satu garis */
+/* panel kaca lavender persis warna kartu Auvalys */
 x.save();x.translate(540,890);x.rotate(-.07);
 x.shadowColor="rgba(0,0,0,.45)";x.shadowBlur=60;x.shadowOffsetY=34;
 kotak(-400,-540,800,1080,56);x.fillStyle="rgba(198,182,235,.46)";x.fill();
@@ -561,7 +566,7 @@ const kilauKapsul=x.createLinearGradient(76,1560,1004,1745);
 kilauKapsul.addColorStop(0,"rgba(255,255,255,.26)");kilauKapsul.addColorStop(.45,"rgba(255,255,255,0)");
 x.fillStyle=kilauKapsul;x.fillRect(76,1560,928,185);x.restore();
 kotak(76,1560,928,185,92);x.strokeStyle="rgba(255,255,255,.6)";x.lineWidth=3;x.stroke();
-teks(kutipan,540,1652,820,"italic 800 48px sans-serif","#fff","center");
+teks(kutipan,540,1652,850,"italic 800 46px sans-serif","#fff","center");
 
 c.toBlob(async blob=>{if(!blob)return toast("Kartunya gagal dibuat");
 const berkas=new File([blob],"ayza-"+lagu[i].judul+".png",{type:"image/png"});
