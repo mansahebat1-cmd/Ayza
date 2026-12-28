@@ -24,6 +24,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class MediaPlaybackService extends Service {
+    // Keeps Android media controls alive while the existing WebView remains the audio engine.
     public static final String ACTION_UPDATE = "id.ayza.app.UPDATE_MEDIA";
     private static final String CHANNEL_ID = "ayza_media";
     private static final int NOTIFICATION_ID = 4201;
