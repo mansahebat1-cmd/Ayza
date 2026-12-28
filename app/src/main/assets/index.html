@@ -283,16 +283,7 @@ const penekan=konteks.createDynamicsCompressor();penekan.threshold.value=-12;pen
 filterBass.connect(penekan);penekan.connect(analyser);analyser.connect(konteks.destination)}konteks.resume()}catch(e){}}
 const fmt=d=>isFinite(d)?Math.floor(d/60)+":"+String(Math.floor(d%60)).padStart(2,"0"):"0:00";
 const ikonPlay='<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',ikonJeda='<svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
-function perbaruiNotifikasi(){try{if(terpasang>=0&&window.AyzaNative)window.AyzaNative.update(lagu[i].judul,lagu[i].penyanyi,!audio.paused,Number.isFinite(audio.duration)?audio.duration:0,audio.currentTime||0,sampul[i]||"")}catch(e){}try{if(!("mediaSession" in navigator)||terpasang<0)return;
-navigator.mediaSession.metadata=new MediaMetadata({title:lagu[i].judul,artist:lagu[i].penyanyi,album:"Ayza",artwork:sampul[i]?[{src:sampul[i],sizes:"600x600",type:"image/jpeg"}]:[]});
-navigator.mediaSession.playbackState=audio.paused?"paused":"playing";
-navigator.mediaSession.setActionHandler("play",()=>{siapkan();audio.play()});
-navigator.mediaSession.setActionHandler("pause",()=>audio.pause());
-navigator.mediaSession.setActionHandler("nexttrack",()=>berikut());
-navigator.mediaSession.setActionHandler("previoustrack",()=>$("mundur").click());
-navigator.mediaSession.setActionHandler("seekto",d=>{if(d.seekTime!==undefined)audio.currentTime=d.seekTime});
-if(audio.duration&&isFinite(audio.duration))navigator.mediaSession.setPositionState({duration:audio.duration,playbackRate:audio.playbackRate,position:Math.min(audio.currentTime,audio.duration)});
-}catch(e){}}
+function perbaruiNotifikasi(){try{if(terpasang>=0&&window.AyzaNative)window.AyzaNative.update(lagu[i].judul,lagu[i].penyanyi,!audio.paused,Number.isFinite(audio.duration)?audio.duration:0,audio.currentTime||0,sampul[i]||"")}catch(e){}}
 let hitungSimpan=0,waktuAudioTerakhir=0,visualizerAktif=false;
 setInterval(()=>{const bunyi=analyser&&!audio.paused&&audio.readyState>=3;if(bunyi){analyser.getByteFrequencyData(dataF);visualizerAktif=true;
 batang.forEach((el,n)=>{const jarak=Math.abs(n-18)/18,bin=Math.min(dataF.length-1,Math.max(1,Math.round(2*Math.pow(90,jarak)))),t=4+Math.pow(dataF[bin]/255,1.35)*34;el.style.height=t+"px"});
