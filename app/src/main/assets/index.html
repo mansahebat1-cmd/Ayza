@@ -10,15 +10,6 @@ button{position:relative;overflow:hidden;border:none;background:none;color:#fff;
 .hatiMeledak{position:absolute;left:50%;top:50%;z-index:5;font-size:92px;color:#ff5da2;text-shadow:0 0 34px rgba(255,93,162,.85);pointer-events:none;animation:hatiMeledak .85s cubic-bezier(.22,1,.36,1) forwards}
 .tombolKangen{width:100%;padding:15px;border-radius:24px;text-align:left;font-weight:900;font-size:16px;margin:-8px 0 20px}
 .tombolKangen small{display:block;font-weight:500;color:rgba(255,255,255,.62);margin-top:3px}
-#island{position:fixed;top:12px;left:50%;transform:translateX(-50%) translateY(-70px);z-index:250;display:flex;align-items:center;gap:10px;max-width:88vw;padding:8px 16px 8px 8px;border-radius:99px;background:rgba(10,10,12,.92);border:1px solid rgba(255,255,255,.35);box-shadow:0 16px 40px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:transform .65s cubic-bezier(.22,1.4,.36,1),opacity .4s}
-#island.tampil{transform:translateX(-50%) translateY(0);opacity:1;pointer-events:auto}
-#islandSampul{width:34px;height:34px;border-radius:50%;flex:none;background-size:cover;background-position:center;border:1px solid rgba(255,255,255,.55);animation:putar 10s linear infinite}
-body.jeda #islandSampul{animation-play-state:paused}
-#islandJudul{font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#islandEq{display:flex;align-items:flex-end;gap:2.5px;height:16px;flex:none}
-#islandEq span{width:3.5px;height:10px;background:#1ed760;border-radius:99px;animation:eq .6s ease-in-out infinite alternate}
-#islandEq span:nth-child(2){animation-delay:.15s}#islandEq span:nth-child(3){animation-delay:.3s}#islandEq span:nth-child(4){animation-delay:.45s}
-body.jeda #islandEq span{animation-play-state:paused}
 #piringanTerbang{position:fixed;left:0;top:0;z-index:300;border-radius:50%;pointer-events:none;transform-origin:0 0;box-shadow:0 24px 50px rgba(0,0,0,.55)}
 #piringanDalam{position:absolute;inset:0;border-radius:50%;background-size:cover;background-position:center;border:2px solid rgba(255,255,255,.55)}
 #piringanDalam::after{content:"";position:absolute;left:50%;top:50%;width:9%;height:9%;border-radius:50%;background:#000;border:2px solid rgba(255,255,255,.7);transform:translate(-50%,-50%)}
@@ -124,7 +115,6 @@ input[type=range]{accent-color:#fff;height:28px;padding:0;border:none;background
 button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:3px}
 </style></head><body>
 <svg width="0" height="0"><defs><linearGradient id="gradNav" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1ed760"/><stop offset="1" stop-color="#a855f7"/></linearGradient></defs></svg>
-<button id="island"><span id="islandSampul"></span><span id="islandJudul"></span><span id="islandEq"><span></span><span></span><span></span><span></span></span></button>
 <div id="piringanTerbang" class="sembunyi"><span id="piringanDalam"></span></div><div class="app">
 <div id="layarDashboard"><div class="atasDash"><div class="kiriAtas"><button class="tombolAtas" id="tombolMenu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="merek">Ayza</div></div><div class="ikonAtas"><button id="tombolRiwayat"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button><button id="tombolAcak"><svg viewBox="0 0 24 24"><path d="M4 7h4l8 10h4M4 17h4l2.5-3M13.5 10L16 7h4m-3-3 3 3-3 3m0 4 3 3-3 3"/></svg></button></div></div>
 <div class="barisSapaan"><div><div class="sapaan" id="sapaan"></div><div class="sub" id="subSapaan"></div></div><div class="jamBungkus"><div class="jam"><span class="piringanJam" id="piringanJam"></span><span class="jarum jJam" id="jarumJam"></span><span class="jarum jMenit" id="jarumMenit"></span><span class="jarum jDetik" id="jarumDetik"></span><span class="pusat"></span></div><div class="jamDigital"><span id="jamDigital"></span><small id="tanggalJam"></small></div></div></div>
@@ -202,8 +192,6 @@ const hari=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"],bulan=["Ja
 function jam(){const k=new Date(),d=k.getSeconds()+k.getMilliseconds()/1000,m=k.getMinutes()+d/60,j=k.getHours()%12+m/60;$("jarumDetik").style.transform="rotate("+d*6+"deg)";$("jarumMenit").style.transform="rotate("+m*6+"deg)";$("jarumJam").style.transform="rotate("+j*30+"deg)";$("jamDigital").textContent=[k.getHours(),k.getMinutes(),k.getSeconds()].map(x=>String(x).padStart(2,"0")).join(":");$("tanggalJam").textContent=hari[k.getDay()]+", "+k.getDate()+" "+bulan[k.getMonth()];const h=k.getHours(),s=h<11?["Selamat pagi","Pagi-pagi sudah galau aja."]:h<15?["Selamat siang","Istirahat dulu, putar satu lagu."]:h<19?["Selamat sore","Senja memang enaknya pakai lagu."]:["Selamat malam","Koleksi galaumu, dibungkus kaca."];$("sapaan").textContent=s[0];$("subSapaan").textContent=s[1]}
 jam();setInterval(jam,100);$("heroJudul").textContent=lagu[hero].judul;$("heroPenyanyi").textContent=lagu[hero].penyanyi;
 function pasang(el,n){if(!el)return;if(sampul[n]){el.style.background="";el.style.backgroundImage="url('"+sampul[n]+"')"}else{el.style.backgroundImage="";el.style.background=warna[n%4]}}
-function perbaruiIsland(){const tampil=terpasang>-1&&$("layarPemutar").classList.contains("sembunyi");$("island").classList.toggle("tampil",tampil);if(terpasang>-1){$("islandJudul").textContent=lagu[i].judul;pasang($("islandSampul"),i)}}
-$("island").onclick=()=>{if(terpasang>-1)masukPemutarHalus()};
 var dataF=null;
 let ambientCtx=null,ambientGain=null,ambientSource=null,ambientFilter=null,ambientFilter2=null,ambientLfo=null,ambientLfoGain=null,ambientAktif=false,ambientPilihan="";
 const ambientPreset={
@@ -342,7 +330,7 @@ function pulihkanScroll(id){const y=(id==="layarPemutar"||id==="layarCari")?0:(p
 function layar(id){const sekarang=layarSaatIni();if(sekarang&&sekarang!==id)catatScroll();
 semuaLayar.forEach(x=>$(x).classList.add("sembunyi"));$(id).classList.remove("sembunyi");document.body.classList.toggle("pemutar-terbuka",id==="layarPemutar");
 $("miniPlayer").classList.toggle("sembunyi",id==="layarPemutar"||terpasang<0);
-pulihkanScroll(id);perbaruiIsland();
+pulihkanScroll(id);
 if(id==="layarPemutar"){const p=$("layarPemutar");p.classList.remove("masuk","keluar");void p.offsetWidth;p.classList.add("masuk")}}
 function sudutPutar(el){if(!el)return 0;const m=getComputedStyle(el).transform;if(!m||m==="none")return 0;const v=m.match(/matrix\(([^)]+)\)/);if(!v)return 0;const[a,b]=v[1].split(",").map(Number);let d=Math.atan2(b,a)*180/Math.PI;return d<0?d+360:d}
 function setelSudut(el,deg,durasi){const jalan=!document.body.classList.contains("jeda");el.style.animation="none";void el.offsetWidth;el.style.animation="";el.style.animationDelay=(-((deg%360+360)%360)/360*durasi)+"s";if(el.id==="cover")el.style.animationPlayState=jalan?"running":"paused"}
@@ -359,13 +347,13 @@ document.body.classList.remove("pemutar-terbuka");pulihkanScroll(tujuan);mp.clas
 if(modePiringanTerakhir){aturGeserMini();const r=mp.getBoundingClientRect();ke={left:r.left+r.width/2-28,top:r.top+(r.height-56)/2,width:56,height:56};mp.classList.remove("modePiringan");mp.classList.add("tanpaBlur")}
 else{mp.classList.remove("modePiringan");mp.classList.add("membuka");ke=$("miniSampul").getBoundingClientRect()}
 $("miniSampul").style.opacity="0";p.classList.remove("masuk");void p.offsetWidth;p.classList.add("keluar");$("bungkusVinyl").style.opacity="0";
-terbangkan(dari,ke,()=>{p.classList.remove("keluar");p.classList.add("sembunyi");$("bungkusVinyl").style.opacity="";sedangTerbang=false;perbaruiIsland();
+terbangkan(dari,ke,()=>{p.classList.remove("keluar");p.classList.add("sembunyi");$("bungkusVinyl").style.opacity="";sedangTerbang=false;
 if(modePiringanTerakhir){$("miniSampul").style.transition="none";aturGeserMini();mp.classList.add("modePiringan");void mp.offsetWidth;$("miniSampul").style.transition="";$("miniSampul").style.opacity="1";$("gelombangMini").style.transition="opacity .3s";$("gelombangMini").style.opacity="1";setTimeout(()=>{$("gelombangMini").style.transition="";$("gelombangMini").style.opacity=""},700)}
 else{$("miniSampul").style.opacity="1";requestAnimationFrame(()=>requestAnimationFrame(()=>mp.classList.remove("membuka")))}},awal,$("miniSampul"),14)}
 function tampilkan(){$("judul").textContent=lagu[i].judul;$("penyanyi").textContent=lagu[i].penyanyi;$("miniJudul").textContent=lagu[i].judul;$("miniPenyanyi").textContent=lagu[i].penyanyi;$("judulPenuh").textContent=lagu[i].judul+" • "+lagu[i].penyanyi;$("favorit").classList.toggle("nyala",favorit.has(i));
 const t=tentangLagu[i];$("tentangIsi").textContent=t?t[0]:"";$("tentangPencipta").textContent=t?t[1]:lagu[i].penyanyi;$("tentangPenyanyi").textContent=lagu[i].penyanyi;$("tentangAlbum").textContent=t?t[2]:lagu[i].judul;
 $("isiTentang").classList.toggle("buka",tentangTerbuka.has(i));$("kotakCatatan").classList.toggle("buka",catatanTerbuka.has(i));
-$("isiCatatan").value=catatan[i]||"";pasang($("cover"),i);pasang($("miniSampul"),i);pasang($("piringanJam"),i);perbaruiNotifikasi();perbaruiIsland();setTimeout(gambarSemua,520)}
+$("isiCatatan").value=catatan[i]||"";pasang($("cover"),i);pasang($("miniSampul"),i);pasang($("piringanJam"),i);perbaruiNotifikasi();setTimeout(gambarSemua,520)}
 function bukaPemutar(n,dari,elDari){siapkan();const target=(n+lagu.length)%lagu.length;audio.pause();if(cross||cadangan.getAttribute("src")){cross=false;cadangan.pause();cadangan.removeAttribute("src");cadangan.load()}audio.volume=1;cadangan.volume=0;catatScroll();modePiringanTerakhir=$("miniPlayer").classList.contains("modePiringan");const awal=sudutPutar(elDari);i=target;terpasang=i;layar("layarPemutar");riwayat=[i,...riwayat.filter(x=>x!==i)];simpan("riwayat",riwayat);tampilkan();audio.preload="auto";audio.removeAttribute("src");audio.load();audio.src=lagu[i].src;audio.currentTime=0;audio.volume=1;audio.playbackRate=kecepatan;$("sekarang").textContent="0:00";$("total").textContent="0:00";$("geser").value=0;audio.load();const laguDiminta=lagu[i].src;audio.play().catch(()=>{if(audio.src===laguDiminta&&audio.paused)toast("Lagu belum bisa diputar. Periksa koneksi atau coba lagi.")});ambilLirik(i);
 if(dari&&!sedangTerbang){sedangTerbang=true;$("bungkusVinyl").style.opacity="0";terbangkan(dari,$("cover").getBoundingClientRect(),()=>{$("bungkusVinyl").style.opacity="1";sedangTerbang=false},awal,$("cover"),16)}}
 function laguAcak(){const tersedia=lagu.map((_,n)=>n).filter(n=>!dihapus.has(n));if(!tersedia.length)return -1;const selain=tersedia.filter(n=>n!==i),pool=selain.length?selain:tersedia;return pool[Math.floor(Math.random()*pool.length)]}
