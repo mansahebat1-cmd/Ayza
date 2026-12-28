@@ -473,20 +473,62 @@ const teks=(s,cx,cy,maks,font,warna,align="left")=>{x.font=font;x.fillStyle=warn
 const judul=lagu[i].judul,penyanyi=lagu[i].penyanyi;
 const durasi=Number.isFinite(audio.duration)?audio.duration:0,waktu=Math.max(0,audio.currentTime||0);
 const rasio=durasi>0?Math.min(1,waktu/durasi):0,disukai=favorit.has(i);
-const kataAsik=[
-judul+", enaknya mabar",
-"mabar sambil "+judul+"?",
-"gas "+judul+", jangan di-skip",
-judul+" dulu, galau kemudian",
-"putar "+judul+", auto senyum",
-judul+" on repeat, no debat",
-"denger "+judul+" sambil rebahan",
-judul+" lagi? gas lah",
-"skip? nggak dulu, "+judul+" nih",
-judul+" nemenin sampai pagi"
+const kutipanLagu=[
+"Potret kecil tentang rasa yang tertinggal.",
+"Ada luka yang masih tinggal setelah semuanya usai.",
+"Menemukan seseorang yang terasa begitu sempurna.",
+"Ketika cinta ada, tetapi keyakinan tak sejalan.",
+"Belajar menerima hal yang tak bisa dipertahankan.",
+"Kadang kita hanya ingin menjadi tempat seseorang pulang.",
+"Pesan terakhir untuk cinta yang harus dilepaskan.",
+"Membayangkan hari-hari sederhana bersama seseorang.",
+"Bicara pada diri sendiri tentang rasa yang belum selesai.",
+"Menjaga hati untuk seseorang yang berarti.",
+"Menari di tengah rasa yang datang tanpa diduga.",
+"Hal sederhana yang membuat seseorang istimewa.",
+"Tentang seseorang yang mengubah banyak hal dalam hidup.",
+"Rindu yang harus ditahan karena keadaan berbeda.",
+"Belajar memahami hidup dan diri sendiri.",
+"Ketika hubungan berubah menjadi luka dan penyesalan.",
+"Rasa sesal karena mencintai orang yang tak menetap.",
+"Berpura-pura lupa, padahal hati masih mengingat.",
+"Tetap bertahan meski hati sedang terluka.",
+"Terjebak di antara ingin memiliki dan harus mengerti.",
+"Sebulan berlalu, tetapi kenangannya belum selesai.",
+"Ketika pertanyaan terus ada tanpa jawaban.",
+"Kenangan yang datang setelah seseorang pergi.",
+"Menaruh harapan pada hari-hari yang belum tiba.",
+"Rasa cemburu saat takut kehilangan seseorang.",
+"Rindu suasana rumah dan orang-orang di dalamnya.",
+"Mengakui salah sebelum semuanya terlambat.",
+"Harapan untuk bertemu lagi, meski hanya dalam doa.",
+"Doa paling tulus untuk seseorang yang dicintai.",
+"Ikatan yang tumbuh kuat antara ibu dan anak.",
+"Melepas bukan berarti tak pernah menyayangi.",
+"Cinta yang ingin menemani sampai akhir perjalanan.",
+"Merangkai rasa dalam kata yang tak biasa.",
+"Janji untuk memilih satu hati selamanya.",
+"Ketika cinta ingin diperjuangkan dan diyakinkan.",
+"Putihnya cinta yang tulus tanpa banyak syarat.",
+"Mencintai seseorang dengan sepenuh hati.",
+"Rasa yang membuat hari terasa lebih indah.",
+"Ingin berjalan bersama, bukan hanya singgah.",
+"Jatuh hati tanpa perlu banyak alasan.",
+"Menemukan harapan setelah melewati masa kelam.",
+"Ketika cinta harus berhadapan dengan restu.",
+"Cinta yang tetap agung meski tak selalu mudah.",
+"Masih berharap, meski keadaan belum berpihak.",
+"Terus melangkah meski hari tak selalu mudah.",
+"Belajar menerima, memaafkan, dan melepaskan.",
+"Menemukan ketenangan lewat doa dan kedamaian.",
+"Memuji kebesaran Tuhan dengan sepenuh hati.",
+"Ramadan datang membawa rindu dan keberkahan.",
+"Mengingat bahwa waktu hidup tak pernah menunggu.",
+"Doa yang menemani perjalanan panjang kehidupan.",
+"Kuat bukan berarti tak pernah merasa lelah.",
+"Di balik dunia yang ramai, kita saling membutuhkan."
 ];
-const kutipan=judul.length<=22?kataAsik[(i+Math.floor(waktu/30))%kataAsik.length]
-:["enaknya mabar sambil denger ini","gas, jangan di-skip","on repeat, no debat","rebahan dulu, lagu ini nemenin","putar lagi? gas lah"][(i+Math.floor(waktu/30))%5];
+const kutipan=kutipanLagu[i]||"Biarkan lagu ini bercerita.";
 
 /* satu bidang kaca Liquid Glass sebagai latar pembungkus seluruh komposisi */
 x.save();
