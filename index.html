@@ -354,11 +354,11 @@ function keluarPemutar(tujuan){if(sedangTerbang)return;
 if($("layarPemutar").classList.contains("sembunyi")){layar(tujuan);return}
 sedangTerbang=true;const elDari=$("cover"),dari=elDari.getBoundingClientRect(),awal=sudutPutar(elDari),p=$("layarPemutar"),mp=$("miniPlayer");
 semuaLayar.filter(x=>x!=="layarPemutar").forEach(x=>$(x).classList.toggle("sembunyi",x!==tujuan));
-pulihkanScroll(tujuan);mp.classList.remove("sembunyi");let ke;
+document.body.classList.remove("pemutar-terbuka");pulihkanScroll(tujuan);mp.classList.remove("sembunyi");let ke;
 if(modePiringanTerakhir){aturGeserMini();const r=mp.getBoundingClientRect();ke={left:r.left+r.width/2-28,top:r.top+(r.height-56)/2,width:56,height:56};mp.classList.remove("modePiringan");mp.classList.add("tanpaBlur")}
 else{mp.classList.remove("modePiringan");mp.classList.add("membuka");ke=$("miniSampul").getBoundingClientRect()}
 $("miniSampul").style.opacity="0";p.classList.remove("masuk");void p.offsetWidth;p.classList.add("keluar");$("bungkusVinyl").style.opacity="0";
-terbangkan(dari,ke,()=>{p.classList.remove("keluar");p.classList.add("sembunyi");document.body.classList.remove("pemutar-terbuka");$("bungkusVinyl").style.opacity="";sedangTerbang=false;pulihkanScroll(tujuan);perbaruiIsland();
+terbangkan(dari,ke,()=>{p.classList.remove("keluar");p.classList.add("sembunyi");$("bungkusVinyl").style.opacity="";sedangTerbang=false;perbaruiIsland();
 if(modePiringanTerakhir){$("miniSampul").style.transition="none";aturGeserMini();mp.classList.add("modePiringan");void mp.offsetWidth;$("miniSampul").style.transition="";$("miniSampul").style.opacity="1";$("gelombangMini").style.transition="opacity .3s";$("gelombangMini").style.opacity="1";setTimeout(()=>{$("gelombangMini").style.transition="";$("gelombangMini").style.opacity=""},700)}
 else{$("miniSampul").style.opacity="1";requestAnimationFrame(()=>requestAnimationFrame(()=>mp.classList.remove("membuka")))}},awal,$("miniSampul"),14)}
 function tampilkan(){$("judul").textContent=lagu[i].judul;$("penyanyi").textContent=lagu[i].penyanyi;$("miniJudul").textContent=lagu[i].judul;$("miniPenyanyi").textContent=lagu[i].penyanyi;$("judulPenuh").textContent=lagu[i].judul+" • "+lagu[i].penyanyi;$("favorit").classList.toggle("nyala",favorit.has(i));
@@ -661,8 +661,8 @@ gambarNav(posNav);requestAnimationFrame(langkah)};requestAnimationFrame(langkah)
 function pilihNav(x){targetNav=x;jalanNav();const t=tombolNav[x].dataset.nav,tujuan=t==="cari"?"layarCari":"layarDashboard";
 if(t==="beranda"){koleksi=false;$("judulKoleksi").classList.add("sembunyi")}
 else if(t==="koleksi"){koleksi=true;mode="semua";$("judulKoleksi").classList.remove("sembunyi")}
-if(!$("layarPemutar").classList.contains("sembunyi"))keluarPemutar(tujuan);else layar(tujuan);
-setTimeout(gambarSemua,320)}
+gambarSemua();
+if(!$("layarPemutar").classList.contains("sembunyi"))keluarPemutar(tujuan);else layar(tujuan)}
 const posisiNavX=x=>{const r=nav.getBoundingClientRect();return Math.min(2,Math.max(0,(x-r.left-8)/lebarNav-.5))};
 function mulaiNav(x){navGeser=true;targetNav=posisiNavX(x);jalanNav()}
 function gerakNav(x){if(!navGeser)return;targetNav=posisiNavX(x);jalanNav()}
