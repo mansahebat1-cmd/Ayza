@@ -7,11 +7,14 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 
+import androidx.media3.common.AudioAttributes;
+import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.Player;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
+import androidx.media3.session.DefaultMediaNotificationProvider;
 import androidx.media3.session.MediaSession;
 import androidx.media3.session.MediaSessionService;
 
@@ -65,11 +68,27 @@ public class Media3PlaybackService extends MediaSessionService {
 
     @Override public void onCreate() {
         super.onCreate();
+        setMediaNotificationProvider(new DefaultMediaNotificationProvider.Builder(this)
+                .setChannelId("ayza_media_playback")
+                .setNotificationId(4201)
+                .build());
         DefaultMediaSourceFactory mediaSourceFactory = new DefaultMediaSourceFactory(this);
-        player = new ExoPlayer.Builder(this).setMediaSourceFactory(mediaSourceFactory).build();
-        player.setAudioAttributes(androidx.media3.common.AudioAttributes.DEFAULT, true);
-        fadePlayer = new ExoPlayer.Builder(this).setMediaSourceFactory(mediaSourceFactory).build();
-        fadePlayer.setAudioAttributes(androidx.media3.common.AudioAttributes.DEFAULT, false);
+        AudioAttributes audioAttributes = new AudioAttributes.Builder()
+                .setUsage(C.USAGE_MEDIA)
+                .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                .build();
+        player = new ExoPlayer.Builder(this)
+                .setMediaSourceFactory(mediaSourceFactory)
+                .setWakeMode(C.WAKE_MODE_LOCAL)
+                .build();
+        player.setAudioAttributes(audioAttributes, true);
+        player.setHandleAudioBecomingNoisy(true);
+        fadePlayer = new ExoPlayer.Builder(this)
+                .setMediaSourceFactory(mediaSourceFactory)
+                .setWakeMode(C.WAKE_MODE_LOCAL)
+                .build();
+        fadePlayer.setAudioAttributes(audioAttributes, false);
+        fadePlayer.setHandleAudioBecomingNoisy(true);
         fadePlayer.setVolume(0f);
         attachActiveListener();
         session = new MediaSession.Builder(this, player).build();
