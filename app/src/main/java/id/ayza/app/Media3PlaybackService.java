@@ -269,7 +269,7 @@ public class Media3PlaybackService extends MediaSessionService {
         }
     }
 
-    private int catalogIndex(@Nullable MediaItem item) { try { return item == null ? -1 : Integer.parseInt(item.mediaId); } catch (Exception ignored) { return -1; } }
+    private int catalogIndex(MediaItem item) { try { return item == null ? -1 : Integer.parseInt(item.mediaId); } catch (Exception ignored) { return -1; } }
 
     private void setArtwork(String url) {
         if (url == null || url.isEmpty() || url.equals(lastArtworkUrl) || player == null) return;
