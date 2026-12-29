@@ -18,10 +18,10 @@ import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.Player;
-import androidx.media3.datasource.AssetDataSource;
-import androidx.media3.datasource.DataSource;
+import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
+import androidx.media3.session.DefaultMediaNotificationProvider;
 import androidx.media3.session.MediaSession;
 import androidx.media3.session.MediaSessionService;
 
@@ -80,8 +80,12 @@ public class Media3PlaybackService extends MediaSessionService {
     @Override public void onCreate() {
         super.onCreate();
         createMediaNotificationChannel();
-        DataSource.Factory assetDataSourceFactory = () -> new AssetDataSource(getApplicationContext());
-        DefaultMediaSourceFactory mediaSourceFactory = new DefaultMediaSourceFactory(assetDataSourceFactory);
+        DefaultDataSource.Factory dataSourceFactory = new DefaultDataSource.Factory(getApplicationContext());
+        DefaultMediaSourceFactory mediaSourceFactory = new DefaultMediaSourceFactory(dataSourceFactory);
+        setMediaNotificationProvider(new DefaultMediaNotificationProvider.Builder(this)
+                .setChannelId(CHANNEL_ID)
+                .setNotificationId(NOTIFICATION_ID)
+                .build());
         AudioAttributes audioAttributes = new AudioAttributes.Builder()
                 .setUsage(C.USAGE_MEDIA)
                 .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
@@ -350,41 +354,7 @@ public class Media3PlaybackService extends MediaSessionService {
                 PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
     }
 
-    @Override public void onUpdateNotification(MediaSession mediaSession, boolean startInForegroundRequired) {
-        MediaItem item = player == null ? null : player.getCurrentMediaItem();
-        CharSequence title = item == null ? "Ayza" : item.mediaMetadata.title;
-        CharSequence artist = item == null ? "Pemutar musik" : item.mediaMetadata.artist;
-        Notification.Builder builder = Build.VERSION.SDK_INT >= 26
-                ? new Notification.Builder(this, CHANNEL_ID) : new Notification.Builder(this);
-        builder.setSmallIcon(R.mipmap.ic_launcher)
-                .setContentTitle(title == null || title.length() == 0 ? "Ayza" : title)
-                .setContentText(artist == null ? "Pemutar musik" : artist)
-                .setCategory(Notification.CATEGORY_TRANSPORT)
-                .setVisibility(Notification.VISIBILITY_PUBLIC)
-                .setOnlyAlertOnce(true)
-                .setShowWhen(false)
-                .setContentIntent(mediaSession.getSessionActivity())
-                .addAction(android.R.drawable.ic_media_previous, "Sebelumnya", serviceAction(PREVIOUS, 4205))
-                .addAction(player != null && player.isPlaying() ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play,
-                        player != null && player.isPlaying() ? "Jeda" : "Putar",
-                        serviceAction(player != null && player.isPlaying() ? PAUSE : PLAY, 4206))
-                .addAction(android.R.drawable.ic_media_next, "Berikutnya", serviceAction(NEXT, 4207))
-                .setStyle(new Notification.MediaStyle().setMediaSession(mediaSession.getPlatformToken()).setShowActionsInCompactView(0, 1, 2));
-        Notification notification = builder.build();
-        if (startInForegroundRequired) {
-            if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
-            else startForeground(NOTIFICATION_ID, notification);
-        } else {
-            NotificationManager manager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-            if (manager != null) manager.notify(NOTIFICATION_ID, notification);
-            stopForeground(false);
-        }
-    }
-
     @Override public void onDestroy() {
-        stopForeground(true);
-        NotificationManager notificationManager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-        if (notificationManager != null) notificationManager.cancel(NOTIFICATION_ID);
         handler.removeCallbacks(ticker);
         if (equalizer != null) {
             equalizer.release();
