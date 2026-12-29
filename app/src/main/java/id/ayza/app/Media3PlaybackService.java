@@ -55,7 +55,7 @@ public class Media3PlaybackService extends MediaSessionService {
                 currentPositionMs = Math.max(0, player.getCurrentPosition());
                 currentDurationMs = player.getDuration();
                 isPlaying = player.isPlaying();
-                currentIndex = player.getCurrentMediaItemIndex();
+                currentIndex = catalogIndex(player.getCurrentMediaItem());
                 updateCrossfade();
             }
             handler.postDelayed(this, 100);
@@ -152,8 +152,8 @@ public class Media3PlaybackService extends MediaSessionService {
                         .setTitle(row.optString("title", "Ayza"))
                         .setArtist(row.optString("artist", ""))
                         .setAlbumTitle("Ayza").build();
-                items.add(new MediaItem.Builder().setUri(uri)
-                        .setMediaMetadata(metadata).build());
+                items.add(new MediaItem.Builder().setMediaId(String.valueOf(row.optInt("index", i)))
+                        .setUri(uri).setMediaMetadata(metadata).build());
             }
             if (items.isEmpty()) return;
             cancelCrossfade();
@@ -224,7 +224,7 @@ public class Media3PlaybackService extends MediaSessionService {
             player.setVolume(1f);
             crossfading = false;
             attachActiveListener();
-            currentIndex = player.getCurrentMediaItemIndex();
+            currentIndex = catalogIndex(player.getCurrentMediaItem());
             currentPositionMs = Math.max(0, player.getCurrentPosition());
             currentDurationMs = player.getDuration();
             isPlaying = player.isPlaying();
@@ -268,6 +268,8 @@ public class Media3PlaybackService extends MediaSessionService {
         } catch (Exception ignored) {
         }
     }
+
+    private int catalogIndex(@Nullable MediaItem item) { try { return item == null ? -1 : Integer.parseInt(item.mediaId); } catch (Exception ignored) { return -1; } }
 
     private void setArtwork(String url) {
         if (url == null || url.isEmpty() || url.equals(lastArtworkUrl) || player == null) return;
