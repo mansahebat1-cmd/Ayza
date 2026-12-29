@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: musicbridge-standalone-test
+  cancel-in-progress: false
+
 jobs:
   build:
     name: Build NetEase-identity Bridge APK
