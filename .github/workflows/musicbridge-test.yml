@@ -53,7 +53,7 @@ jobs:
           path = Path("app/src/main/java/app/toil/musicbridge/service/mirror/SessionMirror.kt")
           source = path.read_text(encoding="utf-8")
           old = "            mirrorSession.setCallback(CommandForwarder { activeToken?.let { tracked[it]?.controller } })"
-          new = "            mirrorSession.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS or MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS)\n" + old
+          new = "            mirrorSession.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS or MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS)" + chr(10) + old
           if source.count(old) != 1:
               raise SystemExit("Expected MediaSession initialization point not found exactly once; refusing patch")
           path.write_text(source.replace(old, new), encoding="utf-8")
