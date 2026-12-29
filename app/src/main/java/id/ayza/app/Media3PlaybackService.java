@@ -77,7 +77,7 @@ public class Media3PlaybackService extends MediaSessionService {
     private void attachActiveListener() {
         activeListener = new Player.Listener() {
             @Override public void onMediaItemTransition(MediaItem item, int reason) {
-                currentIndex = player.getCurrentMediaItemIndex();
+                currentIndex = catalogIndex(player.getCurrentMediaItem());
                 lastArtworkUrl = "";
                 MainActivity.dispatchNativeTrackChanged(currentIndex);
             }
