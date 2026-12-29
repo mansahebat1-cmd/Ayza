@@ -12,6 +12,8 @@ import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.Player;
+import androidx.media3.datasource.AssetDataSource;
+import androidx.media3.datasource.DataSource;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.session.DefaultMediaNotificationProvider;
@@ -72,7 +74,8 @@ public class Media3PlaybackService extends MediaSessionService {
                 .setChannelId("ayza_media_playback")
                 .setNotificationId(4201)
                 .build());
-        DefaultMediaSourceFactory mediaSourceFactory = new DefaultMediaSourceFactory(this);
+        DataSource.Factory assetDataSourceFactory = () -> new AssetDataSource(getApplicationContext());
+        DefaultMediaSourceFactory mediaSourceFactory = new DefaultMediaSourceFactory(assetDataSourceFactory);
         AudioAttributes audioAttributes = new AudioAttributes.Builder()
                 .setUsage(C.USAGE_MEDIA)
                 .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
@@ -101,6 +104,9 @@ public class Media3PlaybackService extends MediaSessionService {
                 currentIndex = catalogIndex(player.getCurrentMediaItem());
                 lastArtworkUrl = "";
                 MainActivity.dispatchNativeTrackChanged(currentIndex);
+            }
+            @Override public void onPlayerError(androidx.media3.common.PlaybackException error) {
+                android.util.Log.e("AyzaMedia3", "Playback error: " + error.getErrorCodeName(), error);
             }
             @Override public void onIsPlayingChanged(boolean playing) {
                 isPlaying = playing;
