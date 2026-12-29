@@ -44,6 +44,24 @@ jobs:
           yes | sdkmanager --licenses >/dev/null || true
           sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
 
+      - name: Apply targeted MediaSession compatibility fix
+        working-directory: musicbridge
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("app/src/main/java/app/toil/musicbridge/service/mirror/SessionMirror.kt")
+          source = path.read_text(encoding="utf-8")
+          old = "            mirrorSession.setCallback(CommandForwarder { activeToken?.let { tracked[it]?.controller } })"
+          new = "            mirrorSession.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS or MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS)\\n" + old
+          if source.count(old) != 1:
+              raise SystemExit("Expected MediaSession initialization point not found exactly once; refusing patch")
+          path.write_text(source.replace(old, new), encoding="utf-8")
+          patched = path.read_text(encoding="utf-8")
+          assert "mirrorSession.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS or MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS)" in patched
+          print("Applied and verified legacy MediaSession transport flags")
+          PY
+
       - name: Run unit tests and build standalone APK
         working-directory: musicbridge
         run: |
