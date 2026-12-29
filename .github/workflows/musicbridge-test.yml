@@ -2,8 +2,6 @@ name: Standalone MusicBridge Test APK
 
 on:
   workflow_dispatch:
-  issues:
-    types: [opened]
 
 permissions:
   contents: read
