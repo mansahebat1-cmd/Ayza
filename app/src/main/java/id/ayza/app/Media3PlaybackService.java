@@ -7,7 +7,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 
-import androidx.annotation.Nullable;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.Player;
@@ -74,7 +73,7 @@ public class Media3PlaybackService extends MediaSessionService {
 
     private void attachActiveListener() {
         activeListener = new Player.Listener() {
-            @Override public void onMediaItemTransition(@Nullable MediaItem item, int reason) {
+            @Override public void onMediaItemTransition(MediaItem item, int reason) {
                 currentIndex = player.getCurrentMediaItemIndex();
                 lastArtworkUrl = "";
                 MainActivity.dispatchNativeTrackChanged(currentIndex);
@@ -91,7 +90,7 @@ public class Media3PlaybackService extends MediaSessionService {
         player.addListener(activeListener);
     }
 
-    @Nullable @Override
+    @Override
     public MediaSession onGetSession(MediaSession.ControllerInfo controllerInfo) {
         return session;
     }
