@@ -1,0 +1,104 @@
+name: Standalone MusicBridge Test APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: musicbridge-standalone-test
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build NetEase-identity Bridge APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout upstream MusicBridge
+        uses: actions/checkout@v4
+        with:
+          repository: ilyhalight/musicbridge
+          ref: 7d9052ed416408e34eda7e972992f15e30eb679b
+          path: musicbridge
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Configure preinstalled Android SDK
+        shell: bash
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -x "$SDKMANAGER"
+          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+
+      - name: Install Android 36 SDK
+        shell: bash
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Apply targeted MediaSession compatibility fix
+        working-directory: musicbridge
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("app/src/main/java/app/toil/musicbridge/service/mirror/SessionMirror.kt")
+          source = path.read_text(encoding="utf-8")
+          old = "            mirrorSession.setCallback(CommandForwarder { activeToken?.let { tracked[it]?.controller } })"
+          new = "            mirrorSession.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS or MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS)" + chr(10) + old
+          if source.count(old) != 1:
+              raise SystemExit("Expected MediaSession initialization point not found exactly once; refusing patch")
+          path.write_text(source.replace(old, new), encoding="utf-8")
+          patched = path.read_text(encoding="utf-8")
+          assert "mirrorSession.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS or MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS)" in patched
+          print("Applied and verified legacy MediaSession transport flags")
+          PY
+
+      - name: Run unit tests and build standalone APK
+        working-directory: musicbridge
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:testAsNeteaseDebugUnitTest :app:assembleAsNeteaseRelease
+
+      - name: Write build provenance
+        working-directory: musicbridge
+        run: |
+          printf '%s\\n' \\
+            'Project: MusicBridge (upstream source, unmodified)' \\
+            'Upstream: https://github.com/ilyhalight/musicbridge' \\
+            'Source commit: 7d9052ed416408e34eda7e972992f15e30eb679b' \\
+            'Build variant: asNeteaseRelease' \\
+            'Application ID: com.netease.cloudmusic' \\
+            'Ayza application ID (unchanged): id.ayza.app' \\
+            > app/build/outputs/apk/asNetease/release/BUILD-INFO.txt
+
+      - name: Upload standalone Bridge APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: musicbridge-as-netease-release
+          path: |
+            musicbridge/app/build/outputs/apk/asNetease/release/app-asNetease-release.apk
+            musicbridge/app/build/outputs/apk/asNetease/release/BUILD-INFO.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload unit test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: musicbridge-unit-test-reports
+          path: musicbridge/app/build/reports/tests/testAsNeteaseDebugUnitTest/
+          if-no-files-found: ignore
+          retention-days: 14
