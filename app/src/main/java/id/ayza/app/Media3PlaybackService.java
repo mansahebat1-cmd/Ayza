@@ -11,6 +11,9 @@ import androidx.media3.common.MediaItem;
 import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.Player;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
+import androidx.media3.datasource.AssetDataSource;
+import androidx.media3.datasource.DataSource;
 import androidx.media3.session.MediaSession;
 import androidx.media3.session.MediaSessionService;
 
@@ -64,9 +67,11 @@ public class Media3PlaybackService extends MediaSessionService {
 
     @Override public void onCreate() {
         super.onCreate();
-        player = new ExoPlayer.Builder(this).build();
+        DataSource.Factory assetFactory = () -> new AssetDataSource(getAssets());
+        DefaultMediaSourceFactory mediaSourceFactory = new DefaultMediaSourceFactory(this, assetFactory);
+        player = new ExoPlayer.Builder(this).setMediaSourceFactory(mediaSourceFactory).build();
         player.setAudioAttributes(androidx.media3.common.AudioAttributes.DEFAULT, true);
-        fadePlayer = new ExoPlayer.Builder(this).build();
+        fadePlayer = new ExoPlayer.Builder(this).setMediaSourceFactory(mediaSourceFactory).build();
         fadePlayer.setAudioAttributes(androidx.media3.common.AudioAttributes.DEFAULT, false);
         fadePlayer.setVolume(0f);
         attachActiveListener();
@@ -146,8 +151,7 @@ public class Media3PlaybackService extends MediaSessionService {
             List<MediaItem> items = new ArrayList<>();
             for (int i = 0; i < array.length(); i++) {
                 JSONObject row = array.getJSONObject(i);
-                Uri uri = new Uri.Builder().scheme("asset")
-                        .appendPath("audio").appendPath(row.getString("file")).build();
+                Uri uri = Uri.parse("asset:///audio/" + Uri.encode(row.getString("file"), "/"));
                 MediaMetadata metadata = new MediaMetadata.Builder()
                         .setTitle(row.optString("title", "Ayza"))
                         .setArtist(row.optString("artist", ""))
@@ -168,9 +172,10 @@ public class Media3PlaybackService extends MediaSessionService {
             player.prepare();
             setBass(requestedBassFrequency);
             player.play();
-        } catch (Exception ignored) {
+        } catch (Exception error) {
             cancelCrossfade();
             player.pause();
+            android.util.Log.e("AyzaMedia3", "Gagal memuat audio lokal", error);
         }
     }
 
