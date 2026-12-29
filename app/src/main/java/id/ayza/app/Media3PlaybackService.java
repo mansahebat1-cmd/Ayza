@@ -167,7 +167,7 @@ public class Media3PlaybackService extends MediaSessionService {
                 loadPlaylist(intent.getStringExtra("playlist"), 0,
                         intent.getFloatExtra("rate", 1f),
                         Math.max(0, intent.getLongExtra("position", 0)),
-                        intent.getBooleanExtra("autoplay", player.isPlaying()));
+                        intent.getBooleanExtra("autoplay", player.getPlayWhenReady()));
             } else if (SHUFFLE.equals(action)) {
                 boolean enabled = intent.getBooleanExtra("enabled", false);
                 player.setShuffleModeEnabled(enabled);
