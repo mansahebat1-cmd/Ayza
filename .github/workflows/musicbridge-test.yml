@@ -2,6 +2,9 @@ name: Standalone MusicBridge Test APK
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/musicbridge-test.yml]
 
 permissions:
   contents: read
@@ -45,22 +48,29 @@ jobs:
           yes | sdkmanager --licenses >/dev/null || true
           sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
 
-      - name: Apply targeted MediaSession compatibility fix
+      - name: Add MediaStyle session-token publication
         working-directory: musicbridge
         shell: bash
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          path = Path("app/src/main/java/app/toil/musicbridge/service/mirror/SessionMirror.kt")
-          source = path.read_text(encoding="utf-8")
-          old = "            mirrorSession.setCallback(CommandForwarder { activeToken?.let { tracked[it]?.controller } })"
-          new = "            mirrorSession.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS or MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS)" + chr(10) + old
-          if source.count(old) != 1:
-              raise SystemExit("Expected MediaSession initialization point not found exactly once; refusing patch")
-          path.write_text(source.replace(old, new), encoding="utf-8")
-          patched = path.read_text(encoding="utf-8")
-          assert "mirrorSession.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS or MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS)" in patched
-          print("Applied and verified legacy MediaSession transport flags")
+          mirror = Path("app/src/main/java/app/toil/musicbridge/service/mirror/SessionMirror.kt")
+          source = mirror.read_text(encoding="utf-8")
+          anchor = "    private val mirrorSession = MediaSession(context, MIRROR_SESSION_TAG).apply { isActive = false }\n"
+          addition = anchor + "\n    fun platformSessionToken(): MediaSession.Token = mirrorSession.sessionToken\n"
+          if source.count(anchor) != 1:
+              raise SystemExit("Expected mirror session declaration not found exactly once; refusing patch")
+          mirror.write_text(source.replace(anchor, addition), encoding="utf-8")
+          service = Path("app/src/main/java/app/toil/musicbridge/service/MusicBridgeService.kt")
+          source = service.read_text(encoding="utf-8")
+          anchor = "            .addAction(Notification.Action.Builder(icon, getString(R.string.notification_action_stop), stopIntent).build())\n            .build()"
+          replacement = "            .addAction(Notification.Action.Builder(icon, getString(R.string.notification_action_stop), stopIntent).build())\n            .setVisibility(Notification.VISIBILITY_PUBLIC)\n            .setStyle(Notification.MediaStyle().setMediaSession(mirror?.platformSessionToken()))\n            .build()"
+          if source.count(anchor) != 1:
+              raise SystemExit("Expected foreground notification builder not found exactly once; refusing patch")
+          service.write_text(source.replace(anchor, replacement), encoding="utf-8")
+          assert "fun platformSessionToken(): MediaSession.Token = mirrorSession.sessionToken" in mirror.read_text(encoding="utf-8")
+          assert ".setStyle(Notification.MediaStyle().setMediaSession(mirror?.platformSessionToken()))" in service.read_text(encoding="utf-8")
+          print("Verified MediaStyle notification carries the active mirrored MediaSession token")
           PY
 
       - name: Run unit tests and build standalone APK
