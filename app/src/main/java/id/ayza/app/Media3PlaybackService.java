@@ -12,8 +12,6 @@ import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.Player;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
-import androidx.media3.datasource.AssetDataSource;
-import androidx.media3.datasource.DataSource;
 import androidx.media3.session.MediaSession;
 import androidx.media3.session.MediaSessionService;
 
@@ -67,8 +65,7 @@ public class Media3PlaybackService extends MediaSessionService {
 
     @Override public void onCreate() {
         super.onCreate();
-        DataSource.Factory assetFactory = () -> new AssetDataSource(getAssets());
-        DefaultMediaSourceFactory mediaSourceFactory = new DefaultMediaSourceFactory(this, assetFactory);
+        DefaultMediaSourceFactory mediaSourceFactory = new DefaultMediaSourceFactory(this);
         player = new ExoPlayer.Builder(this).setMediaSourceFactory(mediaSourceFactory).build();
         player.setAudioAttributes(androidx.media3.common.AudioAttributes.DEFAULT, true);
         fadePlayer = new ExoPlayer.Builder(this).setMediaSourceFactory(mediaSourceFactory).build();
