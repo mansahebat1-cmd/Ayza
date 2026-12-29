@@ -44,6 +44,7 @@ public class Media3PlaybackService extends MediaSessionService {
     public static final String QUEUE = "id.ayza.media3.QUEUE";
     public static final String NEXT = "id.ayza.media3.NEXT";
     public static final String PREVIOUS = "id.ayza.media3.PREVIOUS";
+    public static final String VOLUME = "id.ayza.media3.VOLUME";
     private static final int NOTIFICATION_ID = 4201;
     private static final String CHANNEL_ID = "ayza_media_playback";
 
@@ -144,7 +145,7 @@ public class Media3PlaybackService extends MediaSessionService {
             if (PLAY_TRACK.equals(action)) {
                 loadPlaylist(intent.getStringExtra("playlist"),
                         intent.getIntExtra("index", 0),
-                        intent.getFloatExtra("rate", 1f), 0);
+                        intent.getFloatExtra("rate", 1f), 0, true);
             } else if (PLAY.equals(action)) {
                 player.play();
                 if (crossfading) fadePlayer.play();
@@ -165,7 +166,8 @@ public class Media3PlaybackService extends MediaSessionService {
             } else if (QUEUE.equals(action)) {
                 loadPlaylist(intent.getStringExtra("playlist"), 0,
                         intent.getFloatExtra("rate", 1f),
-                        Math.max(0, intent.getLongExtra("position", 0)));
+                        Math.max(0, intent.getLongExtra("position", 0)),
+                        intent.getBooleanExtra("autoplay", player.isPlaying()));
             } else if (SHUFFLE.equals(action)) {
                 boolean enabled = intent.getBooleanExtra("enabled", false);
                 player.setShuffleModeEnabled(enabled);
@@ -179,12 +181,16 @@ public class Media3PlaybackService extends MediaSessionService {
             } else if (PREVIOUS.equals(action)) {
                 if (player.getCurrentPosition() > 3000) player.seekTo(0);
                 else if (player.hasPreviousMediaItem()) player.seekToPreviousMediaItem();
+            } else if (VOLUME.equals(action)) {
+                float volume = Math.max(0f, Math.min(1f, intent.getFloatExtra("volume", 1f)));
+                player.setVolume(volume);
+                if (crossfading) fadePlayer.setVolume(volume);
             }
         }
         return super.onStartCommand(intent, flags, startId);
     }
 
-    private void loadPlaylist(String raw, int selected, float rate, long position) {
+    private void loadPlaylist(String raw, int selected, float rate, long position, boolean autoplay) {
         android.util.Log.i("AyzaMedia3", "Playlist request received; payload length=" + (raw == null ? -1 : raw.length()));
         if (raw == null) return;
         try {
@@ -204,7 +210,7 @@ public class Media3PlaybackService extends MediaSessionService {
                 android.util.Log.e("AyzaMedia3", "Playlist kosong: tidak ada file audio lokal yang cocok");
                 return;
             }
-            android.util.Log.i("AyzaMedia3", "Playlist native siap: " + items.size() + " lagu");
+            android.util.Log.i("AyzaMedia3", "Playlist native siap: " + items.size() + " lagu; autoplay=" + autoplay);
             cancelCrossfade();
             playlist = items;
             int index = Math.max(0, Math.min(selected, items.size() - 1));
@@ -212,11 +218,15 @@ public class Media3PlaybackService extends MediaSessionService {
             player.setVolume(1f);
             player.setShuffleModeEnabled(false);
             fadePlayer.setShuffleModeEnabled(false);
+            boolean shuffle = player.getShuffleModeEnabled();
+            int repeat = player.getRepeatMode();
             player.setMediaItems(playlist, index, position);
+            player.setShuffleModeEnabled(shuffle);
+            player.setRepeatMode(repeat);
             player.setPlaybackSpeed(safeRate);
             player.prepare();
             setBass(requestedBassFrequency);
-            player.play();
+            if (autoplay) player.play(); else player.pause();
         } catch (Exception error) {
             cancelCrossfade();
             player.pause();
