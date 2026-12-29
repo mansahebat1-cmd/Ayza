@@ -1,107 +1,11 @@
 package id.ayza.app;
-
-import android.Manifest;
-import android.app.Activity;
-import android.content.Intent;
-import android.content.pm.PackageManager;
-import android.graphics.Color;
-import android.os.Build;
-import android.os.Bundle;
-import android.webkit.JavascriptInterface;
-import android.webkit.WebChromeClient;
-import android.webkit.WebSettings;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
-import android.view.Window;
-
-import java.lang.ref.WeakReference;
-
-public class MainActivity extends Activity {
-    private static WeakReference<MainActivity> activeActivity = new WeakReference<>(null);
-    private WebView webView;
-
-    @Override protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        activeActivity = new WeakReference<>(this);
-        Window w = getWindow();
-        w.setStatusBarColor(Color.BLACK);
-        w.setNavigationBarColor(Color.BLACK);
-
-        webView = new WebView(this);
-        webView.setBackgroundColor(Color.BLACK);
-        WebSettings s = webView.getSettings();
-        s.setJavaScriptEnabled(true);
-        s.setDomStorageEnabled(true);
-        s.setDatabaseEnabled(true);
-        s.setAllowFileAccess(true);
-        s.setAllowFileAccessFromFileURLs(true);
-        s.setAllowContentAccess(true);
-        s.setMediaPlaybackRequiresUserGesture(false);
-        s.setSupportZoom(false);
-        webView.addJavascriptInterface(new AyzaBridge(), "AyzaNative");
-        webView.setWebViewClient(new WebViewClient());
-        webView.setWebChromeClient(new WebChromeClient());
-        setContentView(webView);
-        webView.loadUrl("file:///android_asset/index.html");
-
-        if (Build.VERSION.SDK_INT >= 33 &&
-                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 4202);
-        }
-    }
-
-    private void runJs(String action, Double value) {
-        if (webView == null) return;
-        runOnUiThread(() -> {
-            if (webView == null) return;
-            String script = "window.ayzaNativeAction&&window.ayzaNativeAction('" + action + "'" +
-                    (value == null ? "" : "," + value) + ")";
-            webView.evaluateJavascript(script, null);
-        });
-    }
-
-    public static void dispatchMediaAction(String action) {
-        MainActivity activity = activeActivity.get();
-        if (activity != null) activity.runJs(action, null);
-    }
-
-    public static void dispatchMediaSeek(double position) {
-        MainActivity activity = activeActivity.get();
-        if (activity != null) activity.runJs("seek", position);
-    }
-
-    private final class AyzaBridge {
-        @JavascriptInterface
-        public void update(String title, String artist, boolean playing,
-                           double duration, double position, String coverUrl) {
-            Intent intent = new Intent(MainActivity.this, MediaPlaybackService.class);
-            intent.setAction(MediaPlaybackService.ACTION_UPDATE);
-            intent.putExtra("title", title);
-            intent.putExtra("artist", artist);
-            intent.putExtra("playing", playing);
-            intent.putExtra("duration", Double.isFinite(duration) ? (long) (duration * 1000) : 0);
-            intent.putExtra("position", Double.isFinite(position) ? (long) (position * 1000) : 0);
-            intent.putExtra("coverUrl", coverUrl == null ? "" : coverUrl);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && playing) {
-                startForegroundService(intent);
-            } else {
-                startService(intent);
-            }
-        }
-    }
-
-    @Override public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) webView.goBack();
-        else super.onBackPressed();
-    }
-
-    @Override protected void onDestroy() {
-        activeActivity.clear();
-        if (webView != null) {
-            webView.stopLoading();
-            webView.destroy();
-            webView = null;
-        }
-        super.onDestroy();
-    }
+import android.Manifest;import android.app.Activity;import android.content.Intent;import android.content.pm.PackageManager;import android.graphics.Color;import android.os.Build;import android.os.Bundle;import android.webkit.JavascriptInterface;import android.webkit.WebChromeClient;import android.webkit.WebSettings;import android.webkit.WebView;import android.webkit.WebViewClient;import android.view.Window;import java.lang.ref.WeakReference;
+public class MainActivity extends Activity{
+ private static WeakReference<MainActivity> active=new WeakReference<>(null);private WebView webView;
+ @Override protected void onCreate(Bundle b){super.onCreate(b);active=new WeakReference<>(this);Window w=getWindow();w.setStatusBarColor(Color.BLACK);w.setNavigationBarColor(Color.BLACK);webView=new WebView(this);webView.setBackgroundColor(Color.BLACK);WebSettings s=webView.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setDatabaseEnabled(true);s.setAllowFileAccess(true);s.setAllowFileAccessFromFileURLs(true);s.setAllowContentAccess(true);s.setMediaPlaybackRequiresUserGesture(false);s.setSupportZoom(false);webView.addJavascriptInterface(new AyzaBridge(),"AyzaNative");webView.setWebViewClient(new WebViewClient());webView.setWebChromeClient(new WebChromeClient());setContentView(webView);webView.loadUrl("file:///android_asset/index.html");if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},4202);}
+ private void send(String action,String playlist,int index,float rate,long position){Intent i=new Intent(this,Media3PlaybackService.class);i.setAction(action);if(playlist!=null)i.putExtra("playlist",playlist);i.putExtra("index",index);i.putExtra("rate",rate);i.putExtra("position",position);if(Build.VERSION.SDK_INT>=26&&(Media3PlaybackService.PLAY_TRACK.equals(action)||Media3PlaybackService.PLAY.equals(action)))startForegroundService(i);else startService(i);}
+ public static void dispatchNativeTrackChanged(int index){MainActivity a=active.get();if(a==null||a.webView==null||index<0)return;a.runOnUiThread(()->a.webView.evaluateJavascript("window.ayzaNativeTrackChanged&&window.ayzaNativeTrackChanged("+index+")",null));}
+ private final class AyzaBridge{@JavascriptInterface public void playTrack(String list,int index,float rate){send(Media3PlaybackService.PLAY_TRACK,list,index,rate,0);}@JavascriptInterface public void play(){send(Media3PlaybackService.PLAY,null,0,1,0);}@JavascriptInterface public void pause(){send(Media3PlaybackService.PAUSE,null,0,1,0);}@JavascriptInterface public void seek(double sec){send(Media3PlaybackService.SEEK,null,0,1,Double.isFinite(sec)?(long)(Math.max(0,sec)*1000):0);}@JavascriptInterface public void setRate(float rate){send(Media3PlaybackService.RATE,null,0,rate,0);}@JavascriptInterface public void update(String t,String a,boolean p,double d,double pos,String cover){}}
+ @Override public void onBackPressed(){if(webView!=null&&webView.canGoBack())webView.goBack();else super.onBackPressed();}
+ @Override protected void onDestroy(){active.clear();if(webView!=null){webView.stopLoading();webView.destroy();webView=null;}super.onDestroy();}
 }
