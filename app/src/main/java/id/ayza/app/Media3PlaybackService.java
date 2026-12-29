@@ -1,6 +1,12 @@
 package id.ayza.app;
 
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.Intent;
+import android.content.pm.ServiceInfo;
+import android.os.Build;
 import android.media.audiofx.Equalizer;
 import android.net.Uri;
 import android.os.Handler;
@@ -16,7 +22,6 @@ import androidx.media3.datasource.AssetDataSource;
 import androidx.media3.datasource.DataSource;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
-import androidx.media3.session.DefaultMediaNotificationProvider;
 import androidx.media3.session.MediaSession;
 import androidx.media3.session.MediaSessionService;
 
@@ -37,6 +42,10 @@ public class Media3PlaybackService extends MediaSessionService {
     public static final String SHUFFLE = "id.ayza.media3.SHUFFLE";
     public static final String REPEAT = "id.ayza.media3.REPEAT";
     public static final String QUEUE = "id.ayza.media3.QUEUE";
+    public static final String NEXT = "id.ayza.media3.NEXT";
+    public static final String PREVIOUS = "id.ayza.media3.PREVIOUS";
+    private static final int NOTIFICATION_ID = 4201;
+    private static final String CHANNEL_ID = "ayza_media_playback";
 
     public static volatile long currentPositionMs = 0;
     public static volatile long currentDurationMs = 0;
@@ -70,10 +79,7 @@ public class Media3PlaybackService extends MediaSessionService {
 
     @Override public void onCreate() {
         super.onCreate();
-        setMediaNotificationProvider(new DefaultMediaNotificationProvider.Builder(this)
-                .setChannelId("ayza_media_playback")
-                .setNotificationId(4201)
-                .build());
+        createMediaNotificationChannel();
         DataSource.Factory assetDataSourceFactory = () -> new AssetDataSource(getApplicationContext());
         DefaultMediaSourceFactory mediaSourceFactory = new DefaultMediaSourceFactory(assetDataSourceFactory);
         AudioAttributes audioAttributes = new AudioAttributes.Builder()
@@ -94,7 +100,10 @@ public class Media3PlaybackService extends MediaSessionService {
         fadePlayer.setHandleAudioBecomingNoisy(true);
         fadePlayer.setVolume(0f);
         attachActiveListener();
-        session = new MediaSession.Builder(this, player).build();
+        Intent openApp = new Intent(this, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent sessionActivity = PendingIntent.getActivity(this, 4204, openApp,
+                PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
+        session = new MediaSession.Builder(this, player).setSessionActivity(sessionActivity).build();
         handler.post(ticker);
     }
 
@@ -161,12 +170,18 @@ public class Media3PlaybackService extends MediaSessionService {
                 int mode = intent.getIntExtra("mode", Player.REPEAT_MODE_OFF);
                 player.setRepeatMode(mode);
                 fadePlayer.setRepeatMode(mode);
+            } else if (NEXT.equals(action)) {
+                if (player.hasNextMediaItem()) player.seekToNextMediaItem();
+            } else if (PREVIOUS.equals(action)) {
+                if (player.getCurrentPosition() > 3000) player.seekTo(0);
+                else if (player.hasPreviousMediaItem()) player.seekToPreviousMediaItem();
             }
         }
         return super.onStartCommand(intent, flags, startId);
     }
 
     private void loadPlaylist(String raw, int selected, float rate, long position) {
+        android.util.Log.i("AyzaMedia3", "Playlist request received; payload length=" + (raw == null ? -1 : raw.length()));
         if (raw == null) return;
         try {
             JSONArray array = new JSONArray(raw);
@@ -181,7 +196,11 @@ public class Media3PlaybackService extends MediaSessionService {
                 items.add(new MediaItem.Builder().setMediaId(String.valueOf(row.optInt("index", i)))
                         .setUri(uri).setMediaMetadata(metadata).build());
             }
-            if (items.isEmpty()) return;
+            if (items.isEmpty()) {
+                android.util.Log.e("AyzaMedia3", "Playlist kosong: tidak ada file audio lokal yang cocok");
+                return;
+            }
+            android.util.Log.i("AyzaMedia3", "Playlist native siap: " + items.size() + " lagu");
             cancelCrossfade();
             playlist = items;
             int index = Math.max(0, Math.min(selected, items.size() - 1));
@@ -315,7 +334,57 @@ public class Media3PlaybackService extends MediaSessionService {
         }
     }
 
+    private void createMediaNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "Pemutaran Ayza", NotificationManager.IMPORTANCE_LOW);
+            channel.setDescription("Kontrol pemutaran musik Ayza");
+            channel.setShowBadge(false);
+            NotificationManager manager = getSystemService(NotificationManager.class);
+            if (manager != null) manager.createNotificationChannel(channel);
+        }
+    }
+
+    private PendingIntent serviceAction(String action, int requestCode) {
+        Intent intent = new Intent(this, Media3PlaybackService.class).setAction(action);
+        return PendingIntent.getService(this, requestCode, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
+    }
+
+    @Override public void onUpdateNotification(MediaSession mediaSession, boolean startInForegroundRequired) {
+        MediaItem item = player == null ? null : player.getCurrentMediaItem();
+        CharSequence title = item == null ? "Ayza" : item.mediaMetadata.title;
+        CharSequence artist = item == null ? "Pemutar musik" : item.mediaMetadata.artist;
+        Notification.Builder builder = Build.VERSION.SDK_INT >= 26
+                ? new Notification.Builder(this, CHANNEL_ID) : new Notification.Builder(this);
+        builder.setSmallIcon(R.mipmap.ic_launcher)
+                .setContentTitle(title == null || title.length() == 0 ? "Ayza" : title)
+                .setContentText(artist == null ? "Pemutar musik" : artist)
+                .setCategory(Notification.CATEGORY_TRANSPORT)
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setOnlyAlertOnce(true)
+                .setShowWhen(false)
+                .setContentIntent(mediaSession.getSessionActivity())
+                .addAction(android.R.drawable.ic_media_previous, "Sebelumnya", serviceAction(PREVIOUS, 4205))
+                .addAction(player != null && player.isPlaying() ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play,
+                        player != null && player.isPlaying() ? "Jeda" : "Putar",
+                        serviceAction(player != null && player.isPlaying() ? PAUSE : PLAY, 4206))
+                .addAction(android.R.drawable.ic_media_next, "Berikutnya", serviceAction(NEXT, 4207))
+                .setStyle(new Notification.MediaStyle().setMediaSession(mediaSession.getPlatformToken()).setShowActionsInCompactView(0, 1, 2));
+        Notification notification = builder.build();
+        if (startInForegroundRequired) {
+            if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+            else startForeground(NOTIFICATION_ID, notification);
+        } else {
+            NotificationManager manager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (manager != null) manager.notify(NOTIFICATION_ID, notification);
+            stopForeground(false);
+        }
+    }
+
     @Override public void onDestroy() {
+        stopForeground(true);
+        NotificationManager notificationManager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (notificationManager != null) notificationManager.cancel(NOTIFICATION_ID);
         handler.removeCallbacks(ticker);
         if (equalizer != null) {
             equalizer.release();
