@@ -11,6 +11,7 @@ import androidx.media3.common.MediaItem;
 import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.Player;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.source.ShuffleOrder;
 import androidx.media3.session.MediaSession;
 import androidx.media3.session.MediaSessionService;
 
@@ -28,6 +29,8 @@ public class Media3PlaybackService extends MediaSessionService {
     public static final String RATE = "id.ayza.media3.RATE";
     public static final String BASS = "id.ayza.media3.BASS";
     public static final String ARTWORK = "id.ayza.media3.ARTWORK";
+    public static final String SHUFFLE = "id.ayza.media3.SHUFFLE";
+    public static final String REPEAT = "id.ayza.media3.REPEAT";
 
     public static volatile long currentPositionMs = 0;
     public static volatile long currentDurationMs = 0;
@@ -41,6 +44,7 @@ public class Media3PlaybackService extends MediaSessionService {
     private int requestedBassFrequency = 0;
     private String lastArtworkUrl = "";
     private List<MediaItem> playlist = new ArrayList<>();
+    private long shuffleSeed = System.currentTimeMillis();
     private boolean crossfading = false;
     private long crossfadeStartMs = 0;
     private Player.Listener activeListener;
@@ -119,6 +123,14 @@ public class Media3PlaybackService extends MediaSessionService {
                 setBass(intent.getIntExtra("frequency", 0));
             } else if (ARTWORK.equals(action)) {
                 setArtwork(intent.getStringExtra("url"));
+            } else if (SHUFFLE.equals(action)) {
+                boolean enabled = intent.getBooleanExtra("enabled", false);
+                player.setShuffleModeEnabled(enabled);
+                fadePlayer.setShuffleModeEnabled(enabled);
+            } else if (REPEAT.equals(action)) {
+                int mode = intent.getIntExtra("mode", Player.REPEAT_MODE_OFF);
+                player.setRepeatMode(mode);
+                fadePlayer.setRepeatMode(mode);
             }
         }
         return super.onStartCommand(intent, flags, startId);
@@ -147,6 +159,8 @@ public class Media3PlaybackService extends MediaSessionService {
             float safeRate = Math.max(.5f, Math.min(2f, rate));
             player.setVolume(1f);
             player.setMediaItems(playlist, index, 0);
+            player.setShuffleOrder(new ShuffleOrder.DefaultShuffleOrder(playlist.size(), shuffleSeed));
+            fadePlayer.setShuffleOrder(new ShuffleOrder.DefaultShuffleOrder(playlist.size(), shuffleSeed));
             player.setPlaybackSpeed(safeRate);
             player.prepare();
             setBass(requestedBassFrequency);
@@ -164,6 +178,9 @@ public class Media3PlaybackService extends MediaSessionService {
             fadePlayer.clearMediaItems();
             fadePlayer.setVolume(0f);
             fadePlayer.setMediaItems(playlist, nextIndex, 0);
+            fadePlayer.setShuffleOrder(new ShuffleOrder.DefaultShuffleOrder(playlist.size(), shuffleSeed));
+            fadePlayer.setRepeatMode(player.getRepeatMode());
+            fadePlayer.setShuffleModeEnabled(player.getShuffleModeEnabled());
             fadePlayer.setPlaybackSpeed(player.getPlaybackParameters().speed);
             fadePlayer.prepare();
             fadePlayer.play();
@@ -183,7 +200,8 @@ public class Media3PlaybackService extends MediaSessionService {
             long duration = player.getDuration();
             long position = player.getCurrentPosition();
             if (player.isPlaying() && duration > 0 && duration - position <= 4000
-                    && duration - position > 0 && player.hasNextMediaItem()) {
+                    && duration - position > 0 && player.hasNextMediaItem()
+                    && player.getRepeatMode() != Player.REPEAT_MODE_ONE) {
                 startCrossfade();
             }
             return;
