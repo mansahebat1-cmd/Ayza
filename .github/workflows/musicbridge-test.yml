@@ -75,14 +75,14 @@ jobs:
       - name: Write build provenance
         working-directory: musicbridge
         run: |
-          printf '%s\\n' \\
-            'Project: MusicBridge (upstream source, unmodified)' \\
-            'Upstream: https://github.com/ilyhalight/musicbridge' \\
-            'Source commit: 7d9052ed416408e34eda7e972992f15e30eb679b' \\
-            'Build variant: asNeteaseRelease' \\
-            'Application ID: com.netease.cloudmusic' \\
-            'Ayza application ID (unchanged): id.ayza.app' \\
-            > app/build/outputs/apk/asNetease/release/BUILD-INFO.txt
+          cat > app/build/outputs/apk/asNetease/release/BUILD-INFO.txt <<'EOF'
+          Project: MusicBridge (upstream source, unmodified)
+          Upstream: https://github.com/ilyhalight/musicbridge
+          Source commit: 7d9052ed416408e34eda7e972992f15e30eb679b
+          Build variant: asNeteaseRelease
+          Application ID: com.netease.cloudmusic
+          Ayza application ID (unchanged): id.ayza.app
+          EOF
 
       - name: Upload standalone Bridge APK
         uses: actions/upload-artifact@v4
