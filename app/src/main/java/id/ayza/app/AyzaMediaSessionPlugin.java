@@ -47,7 +47,7 @@ public class AyzaMediaSessionPlugin extends Plugin {
                 .putExtra("playing", call.getBoolean("playing", false))
                 .putExtra("position", (long) (call.getDouble("position", 0.0) * 1000.0))
                 .putExtra("duration", (long) (call.getDouble("duration", 0.0) * 1000.0))
-                .putExtra("speed", (float) call.getDouble("speed", 1.0));
+                .putExtra("speed", call.getDouble("speed", 1.0).floatValue());
         startService(intent);
         call.resolve();
     }
