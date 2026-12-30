@@ -1,6 +1,9 @@
 name: Standalone MusicBridge Test APK
 
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/musicbridge-test.yml']
   workflow_dispatch:
 
 permissions:
@@ -12,7 +15,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build QQ Music-identity Bridge APK
+    name: Build realme Music-identity Bridge APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -45,6 +48,30 @@ jobs:
           yes | sdkmanager --licenses >/dev/null || true
           sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
 
+      - name: Add realme Music identity flavor
+        working-directory: musicbridge
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app/build.gradle.kts")
+          s = p.read_text(encoding="utf-8")
+          anchor = '''        create("asQQ") {
+            dimension = "identity"
+            applicationId = "com.tencent.qqmusic"
+        }
+'''
+          addition = anchor + '''        create("asRealme") {
+            dimension = "identity"
+            applicationId = "com.realme.as.music"
+        }
+'''
+          if s.count(anchor) != 1:
+              raise SystemExit("Expected product flavor block not found exactly once; refusing patch")
+          p.write_text(s.replace(anchor, addition), encoding="utf-8")
+          assert 'applicationId = "com.realme.as.music"' in p.read_text(encoding="utf-8")
+          PY
+
       - name: Add MediaStyle session-token publication
         working-directory: musicbridge
         shell: bash
@@ -74,26 +101,26 @@ jobs:
         working-directory: musicbridge
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon :app:testAsQQDebugUnitTest :app:assembleAsQQRelease
+          ./gradlew --no-daemon :app:testAsRealmeDebugUnitTest :app:assembleAsRealmeRelease
 
       - name: Write build provenance
         working-directory: musicbridge
         run: |
-          cat > app/build/outputs/apk/asQQ/release/BUILD-INFO.txt <<'EOF'
+          cat > app/build/outputs/apk/asRealme/release/BUILD-INFO.txt <<'EOF'
           Project: MusicBridge (upstream source, unmodified)
           Upstream: https://github.com/ilyhalight/musicbridge
           Source commit: 7d9052ed416408e34eda7e972992f15e30eb679b
-          Build variant: asQQRelease
-          Application ID: com.tencent.qqmusic
+          Build variant: asRealmeRelease
+          Application ID: com.realme.as.music
           Ayza application ID (unchanged): id.ayza.app
           EOF
 
       - name: Upload standalone Bridge APK
         uses: actions/upload-artifact@v4
         with:
-          name: musicbridge-as-qq-release
+          name: musicbridge-as-realme-release
           path: |
-            musicbridge/app/build/outputs/apk/asQQ/release/app-asQQ-release.apk
+            musicbridge/app/build/outputs/apk/asRealme/release/app-asRealme-release.apk
             musicbridge/app/build/outputs/apk/asQQ/release/BUILD-INFO.txt
           if-no-files-found: error
           retention-days: 14
@@ -103,6 +130,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: musicbridge-unit-test-reports
-          path: musicbridge/app/build/reports/tests/testAsNeteaseDebugUnitTest/
+          path: musicbridge/app/build/reports/tests/testAsRealmeDebugUnitTest/
           if-no-files-found: ignore
           retention-days: 14
