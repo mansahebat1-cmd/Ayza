@@ -121,7 +121,7 @@ jobs:
           name: musicbridge-as-realme-release
           path: |
             musicbridge/app/build/outputs/apk/asRealme/release/app-asRealme-release.apk
-            musicbridge/app/build/outputs/apk/asQQ/release/BUILD-INFO.txt
+            musicbridge/app/build/outputs/apk/asRealme/release/BUILD-INFO.txt
           if-no-files-found: error
           retention-days: 14
 
