@@ -30,6 +30,7 @@ jobs:
           mkdir -p app/src/main/assets/public/audio
           cp index.html app/src/main/assets/public/index.html
           cp app/src/main/assets/audio/*.mp3 app/src/main/assets/public/audio/
+          rm -rf app/src/main/assets/audio
           cp capacitor.config.json app/src/main/assets/capacitor.config.json
       - uses: actions/setup-java@v4
         with:
