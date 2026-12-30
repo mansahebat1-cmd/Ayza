@@ -46,7 +46,7 @@ public class Media3PlaybackService extends MediaSessionService {
     public static final String PREVIOUS = "id.ayza.media3.PREVIOUS";
     public static final String VOLUME = "id.ayza.media3.VOLUME";
     private static final int NOTIFICATION_ID = 4201;
-    private static final String CHANNEL_ID = "ayza_media_playback";
+    private static final String CHANNEL_ID = "ayza_media_playback_v2";
 
     public static volatile long currentPositionMs = 0;
     public static volatile long currentDurationMs = 0;
@@ -350,9 +350,10 @@ public class Media3PlaybackService extends MediaSessionService {
 
     private void createMediaNotificationChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "Pemutaran Ayza", NotificationManager.IMPORTANCE_LOW);
-            channel.setDescription("Kontrol pemutaran musik Ayza");
+            NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "Pemutaran Ayza", NotificationManager.IMPORTANCE_DEFAULT);
+            channel.setDescription("Kontrol pemutaran musik Ayza dan integrasi kontrol media sistem");
             channel.setShowBadge(false);
+            channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
             NotificationManager manager = getSystemService(NotificationManager.class);
             if (manager != null) manager.createNotificationChannel(channel);
         }
