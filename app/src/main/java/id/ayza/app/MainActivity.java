@@ -18,7 +18,7 @@ public class MainActivity extends BridgeActivity {
         active = new WeakReference<>(this);
     }
 
-    @Override protected void onDestroy() {
+    @Override public void onDestroy() {
         MainActivity current = active.get();
         if (current == this) active = new WeakReference<>(null);
         super.onDestroy();
