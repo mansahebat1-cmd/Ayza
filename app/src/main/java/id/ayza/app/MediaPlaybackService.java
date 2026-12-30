@@ -49,6 +49,11 @@ public class MediaPlaybackService extends Service {
         mediaSession = new MediaSession(this, "Ayza");
         mediaSession.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS |
                 MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS);
+        Intent sessionOpen = new Intent(this, MainActivity.class);
+        sessionOpen.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent sessionActivity = PendingIntent.getActivity(this, 4202, sessionOpen,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        mediaSession.setSessionActivity(sessionActivity);
         mediaSession.setCallback(new MediaSession.Callback() {
             @Override public void onPlay() { MainActivity.dispatchMediaAction("play"); }
             @Override public void onPause() { MainActivity.dispatchMediaAction("pause"); }
@@ -110,10 +115,14 @@ public class MediaPlaybackService extends Service {
                 .putString(MediaMetadata.METADATA_KEY_TITLE, title)
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
                 .putString(MediaMetadata.METADATA_KEY_ALBUM, "Ayza")
+                .putString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE, title)
+                .putString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, artist)
+                .putString(MediaMetadata.METADATA_KEY_DISPLAY_DESCRIPTION, "Diputar musik di Ayza")
                 .putLong(MediaMetadata.METADATA_KEY_DURATION, duration);
         if (artwork != null) {
             metadata.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, artwork);
             metadata.putBitmap(MediaMetadata.METADATA_KEY_ART, artwork);
+            metadata.putBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON, artwork);
         }
         mediaSession.setMetadata(metadata.build());
 
@@ -193,6 +202,7 @@ public class MediaPlaybackService extends Service {
                 .setContentText(artist)
                 .setContentIntent(content)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setCategory(Notification.CATEGORY_TRANSPORT)
                 .setOnlyAlertOnce(true)
                 .setOngoing(playing)
                 .addAction(previous)
