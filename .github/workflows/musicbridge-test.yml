@@ -1,9 +1,6 @@
 name: Standalone MusicBridge Test APK
 
 on:
-  push:
-    paths:
-      - .github/workflows/musicbridge-test.yml
   workflow_dispatch:
 
 permissions:
