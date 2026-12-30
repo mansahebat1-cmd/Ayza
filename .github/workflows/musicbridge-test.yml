@@ -1,6 +1,9 @@
 name: Standalone MusicBridge Test APK
 
 on:
+  push:
+    paths:
+      - .github/workflows/musicbridge-test.yml
   workflow_dispatch:
 
 permissions:
@@ -12,7 +15,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build NetEase-identity Bridge APK
+    name: Build QQ Music-identity Bridge APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -74,27 +77,27 @@ jobs:
         working-directory: musicbridge
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon :app:testAsNeteaseDebugUnitTest :app:assembleAsNeteaseRelease
+          ./gradlew --no-daemon :app:testAsQQDebugUnitTest :app:assembleAsQQRelease
 
       - name: Write build provenance
         working-directory: musicbridge
         run: |
-          cat > app/build/outputs/apk/asNetease/release/BUILD-INFO.txt <<'EOF'
+          cat > app/build/outputs/apk/asQQ/release/BUILD-INFO.txt <<'EOF'
           Project: MusicBridge (upstream source, unmodified)
           Upstream: https://github.com/ilyhalight/musicbridge
           Source commit: 7d9052ed416408e34eda7e972992f15e30eb679b
-          Build variant: asNeteaseRelease
-          Application ID: com.netease.cloudmusic
+          Build variant: asQQRelease
+          Application ID: com.tencent.qqmusic
           Ayza application ID (unchanged): id.ayza.app
           EOF
 
       - name: Upload standalone Bridge APK
         uses: actions/upload-artifact@v4
         with:
-          name: musicbridge-as-netease-release
+          name: musicbridge-as-qq-release
           path: |
-            musicbridge/app/build/outputs/apk/asNetease/release/app-asNetease-release.apk
-            musicbridge/app/build/outputs/apk/asNetease/release/BUILD-INFO.txt
+            musicbridge/app/build/outputs/apk/asQQ/release/app-asQQ-release.apk
+            musicbridge/app/build/outputs/apk/asQQ/release/BUILD-INFO.txt
           if-no-files-found: error
           retention-days: 14
 
