@@ -282,13 +282,8 @@ const penekan=konteks.createDynamicsCompressor();penekan.threshold.value=-12;pen
 filterBass.connect(penekan);penekan.connect(analyser);analyser.connect(konteks.destination)}konteks.resume()}catch(e){}}
 const fmt=d=>isFinite(d)?Math.floor(d/60)+":"+String(Math.floor(d%60)).padStart(2,"0"):"0:00";
 const ikonPlay='<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',ikonJeda='<svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
-const ayzaNativeMedia=window.Capacitor?.Plugins?.AyzaMediaSession;
-if(ayzaNativeMedia){ayzaNativeMedia.addListener("mediaAction",event=>{const action=event?.action;if(action==="play"){siapkan();audio.play().catch(()=>{})}else if(action==="pause"){audio.pause()}else if(action==="next"){berikut()}else if(action==="previous")$("mundur").click();else if(action==="seek"&&Number.isFinite(event.position))audio.currentTime=Math.max(0,event.position/1000)}).catch(()=>{});}
-function perbaruiNotifikasi(){try{if(terpasang<0)return;
-const artwork=sampul[i]||"";
-if(ayzaNativeMedia){ayzaNativeMedia.updateMetadata({title:lagu[i].judul,artist:lagu[i].penyanyi,album:"Ayza",artwork}).catch(()=>{});ayzaNativeMedia.updatePlaybackState({playing:!audio.paused,position:Number.isFinite(audio.currentTime)?audio.currentTime:0,duration:Number.isFinite(audio.duration)?audio.duration:0,speed:audio.playbackRate||1}).catch(()=>{});}
-if(!("mediaSession" in navigator))return;
-navigator.mediaSession.metadata=new MediaMetadata({title:lagu[i].judul,artist:lagu[i].penyanyi,album:"Ayza",artwork:artwork?[{src:artwork,sizes:"600x600",type:"image/jpeg"}]:[]});
+function perbaruiNotifikasi(){try{if(!("mediaSession" in navigator)||terpasang<0)return;
+navigator.mediaSession.metadata=new MediaMetadata({title:lagu[i].judul,artist:lagu[i].penyanyi,album:"Ayza",artwork:sampul[i]?[{src:sampul[i],sizes:"600x600",type:"image/jpeg"}]:[]});
 navigator.mediaSession.playbackState=audio.paused?"paused":"playing";
 navigator.mediaSession.setActionHandler("play",()=>{siapkan();audio.play()});
 navigator.mediaSession.setActionHandler("pause",()=>audio.pause());
