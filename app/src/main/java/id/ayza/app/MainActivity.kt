@@ -594,6 +594,15 @@ private fun ProfilePage(name: String, photoPath: String, favorites: Int, history
 @Composable
 private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, duration: Long, favorite: Boolean, onBack: () -> Unit, onToggle: () -> Unit, onNext: () -> Unit, onPrevious: () -> Unit, onSeek: (Long) -> Unit, onFavorite: () -> Unit, shuffle: Boolean, onShuffle: () -> Unit, repeat: Int, onRepeat: () -> Unit, speed: Float, onSpeed: () -> Unit, bass: Int, onBass: () -> Unit, note: String, onNote: (String) -> Unit, lyrics: String, detail: AyzaSongDetail?, savedLyrics: Set<String>, onSaveLyric: (String) -> Unit, onQueue: () -> Unit, onSleepTimer: () -> Unit, onAmbient: () -> Unit, ambientName: String, onShare: () -> Unit) {
     var slider by remember(position) { mutableFloatStateOf(if (duration > 0) position.toFloat() / duration else 0f) }
+    var fullLyrics by remember(track?.index) { mutableStateOf(false) }
+    val lyricLines = remember(lyrics) {
+        lyrics.lineSequence().mapNotNull { line ->
+            val match = Regex("^\\\\[(\\\\d+):(\\\\d+(?:\\\\.\\\\d+)?)\\\\]\\\\s*(.*)$").find(line)
+            match?.let { (it.groupValues[1].toLongOrNull() ?: 0L) * 60_000L +
+                ((it.groupValues[2].toDoubleOrNull() ?: 0.0) * 1000).toLong() to it.groupValues[3] }
+        }.toList()
+    }
+    val activeLyric = lyricLines.indexOfLast { position >= it.first }.coerceAtLeast(0)
     val vinylTransition = rememberInfiniteTransition(label = "vinyl-spin")
     val vinylRotation by vinylTransition.animateFloat(0f, 360f,
         infiniteRepeatable(tween(16_000, easing = LinearEasing)), label = "vinyl-rotation")
@@ -664,19 +673,10 @@ private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, du
             TextButton(onClick = onAmbient) { Icon(Icons.Filled.Waves, null); Spacer(Modifier.width(5.dp)); Text(if (ambientName.isBlank()) "Ambient" else ambientName) }
             TextButton(onClick = onShare) { Icon(Icons.Filled.Share, null); Spacer(Modifier.width(5.dp)); Text("Kartu") }
         }
-        var fullLyrics by remember(track?.index) { mutableStateOf(false) }
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("LIRIK", color = AyzaPink, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             TextButton(onClick = { fullLyrics = true }) { Text("Layar penuh") }
         }
-        val lyricLines = remember(lyrics) {
-            lyrics.lineSequence().mapNotNull { line ->
-                val match = Regex("^\\[(\\d+):(\\d+(?:\\.\\d+)?)\\]\\s*(.*)$").find(line)
-                match?.let { (it.groupValues[1].toLongOrNull() ?: 0L) * 60_000L +
-                    ((it.groupValues[2].toDoubleOrNull() ?: 0.0) * 1000).toLong() to it.groupValues[3] }
-            }.toList()
-        }
-        val activeLyric = lyricLines.indexOfLast { position >= it.first }.coerceAtLeast(0)
         val lyricListState = rememberLazyListState()
         LaunchedEffect(activeLyric, lyricLines.size) {
             if (lyricLines.isNotEmpty()) lyricListState.animateScrollToItem(activeLyric.coerceIn(0, lyricLines.lastIndex))
