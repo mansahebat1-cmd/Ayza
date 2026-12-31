@@ -17,6 +17,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -480,69 +481,89 @@ private fun HomePage(tracks: List<AyzaTrack>, favoriteTracks: List<AyzaTrack>, h
         else -> "Selamat malam"
     }
     val recommended = tracks.getOrNull((now.dayOfYear + now.hour) % tracks.size.coerceAtLeast(1)) ?: tracks.firstOrNull()
+    val favorites = if (favoriteTracks.isEmpty()) tracks.take(6) else favoriteTracks.take(6)
     val clockTransition = rememberInfiniteTransition(label = "clock-vinyl")
     val clockRotation by clockTransition.animateFloat(0f, 360f, infiniteRepeatable(tween(60_000, easing = LinearEasing)), label = "clock-rotation")
-    val favorites = if (favoriteTracks.isEmpty()) tracks.take(6) else favoriteTracks.take(6)
-    LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
+    val glass = Brush.linearGradient(listOf(Color(0x1FFFFFFF), Color(0x08FFFFFF)))
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().widthIn(max = 420.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp)
+    ) {
         item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("Ayza", fontSize = 34.sp, fontWeight = FontWeight.Black)
+            Row(Modifier.fillMaxWidth().padding(bottom = 18.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(42.dp).clip(CircleShape).background(Color(0x0AFFFFFF)).border(1.dp, Color(0x55FFFFFF), CircleShape), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Filled.Menu, "Menu", tint = Color.White)
+                    }
+                    Text("Ayza", fontSize = 34.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(start = 10.dp))
+                }
                 Row {
-                    IconButton(onClick = collection) { Icon(Icons.Filled.History, "Riwayat") }
-                    IconButton(onClick = { tracks.randomOrNull()?.let { play(it, tracks) } }) { Icon(Icons.Filled.Shuffle, "Putar acak") }
+                    IconButton(onClick = collection, modifier = Modifier.size(42.dp).clip(CircleShape).background(Color(0x0AFFFFFF)).border(1.dp, Color(0x55FFFFFF), CircleShape)) { Icon(Icons.Filled.History, "Riwayat", tint = Color.White) }
+                    Spacer(Modifier.width(8.dp))
+                    IconButton(onClick = { tracks.randomOrNull()?.let { play(it, tracks) } }, modifier = Modifier.size(42.dp).clip(CircleShape).background(Color(0x0AFFFFFF)).border(1.dp, Color(0x55FFFFFF), CircleShape)) { Icon(Icons.Filled.Shuffle, "Putar acak", tint = Color.White) }
                 }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 18.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(greeting, fontSize = 27.sp, fontWeight = FontWeight.Black)
-                    Text("Istirahat sebentar, temukan lagu yang pas.", color = AyzaMuted)
+                    Text(greeting, fontSize = 30.sp, fontWeight = FontWeight.Black, lineHeight = 34.sp)
+                    Text("Temukan lagu yang pas untuk hari ini.", color = Color(0xFFA6A6B0), fontSize = 13.sp, modifier = Modifier.padding(top = 5.dp))
                 }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    recommended?.let { AyzaArtwork(it.index, Modifier.size(58.dp).rotate(clockRotation), circular = true) }
-                    Text(now.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss")), fontWeight = FontWeight.Bold)
-                    Text(now.format(java.time.format.DateTimeFormatter.ofPattern("EEE, d MMM", java.util.Locale("id"))), color = AyzaMuted, fontSize = 11.sp)
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(start = 8.dp)) {
+                    Box(Modifier.size(104.dp).clip(CircleShape).border(1.dp, Color(0x77FFFFFF), CircleShape), contentAlignment = Alignment.Center) {
+                        recommended?.let { AyzaArtwork(it.index, Modifier.size(78.dp).rotate(clockRotation).border(1.dp, Color(0x66FFFFFF), CircleShape), circular = true) }
+                        Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 51.dp).width(5.dp).height(27.dp).clip(RoundedCornerShape(5.dp)).background(Color.White))
+                        Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 51.dp).width(3.dp).height(40.dp).rotate(35f).clip(RoundedCornerShape(5.dp)).background(Color.White))
+                        Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 51.dp).width(2.dp).height(46.dp).rotate(115f).clip(RoundedCornerShape(5.dp)).background(AyzaPink))
+                        Box(Modifier.size(10.dp).clip(CircleShape).background(Color.White))
+                    }
+                    Text(now.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss")), fontWeight = FontWeight.Black, fontSize = 13.sp, modifier = Modifier.padding(top = 5.dp))
+                    Text(now.format(java.time.format.DateTimeFormatter.ofPattern("EEE, d MMM", java.util.Locale("id"))), color = AyzaMuted, fontSize = 10.sp)
                 }
             }
         }
         item {
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(Color(0xFF33223B), Color(0xFF15151D)))).clickable { recommended?.let { play(it, tracks) } }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                recommended?.let { AyzaArtwork(it.index, Modifier.size(112.dp), circular = true) }
+            Row(Modifier.fillMaxWidth().padding(bottom = 20.dp).clip(RoundedCornerShape(30.dp)).background(Brush.linearGradient(listOf(Color(0xFF33223B), Color(0xFF17151D)))).border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(30.dp)).clickable { recommended?.let { play(it, tracks) } }.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                recommended?.let { AyzaArtwork(it.index, Modifier.size(112.dp).border(2.dp, Color(0x99FFFFFF), CircleShape), circular = true) }
                 Column(Modifier.weight(1f).padding(start = 15.dp)) {
-                    Text("✦ PILIHAN BUAT KAMU", color = AyzaPink, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Text(recommended?.title ?: "Ayza", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 9.dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(recommended?.artist ?: "", color = AyzaMuted, fontSize = 12.sp, maxLines = 1)
-                    Text("▶  PUTAR SEKARANG", modifier = Modifier.padding(top = 12.dp), fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    Text("✦ PILIHAN BUAT KAMU", color = Color(0xFFFFD166), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.4.sp)
+                    Text(recommended?.title ?: "Ayza", fontSize = 22.sp, lineHeight = 25.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 9.dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(recommended?.artist ?: "", color = Color(0xFFA6A6B0), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+                    Text("▶  PUTAR", modifier = Modifier.padding(top = 12.dp).clip(RoundedCornerShape(99.dp)).background(Color.White).padding(horizontal = 14.dp, vertical = 8.dp), color = Color(0xFF111116), fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
                 }
             }
         }
         item {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(AyzaPanel).clickable {
+            Column(Modifier.fillMaxWidth().padding(bottom = 20.dp).clip(RoundedCornerShape(24.dp)).background(glass).border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(24.dp)).clickable {
                 val choices = tracks.filter { it.index in listOf(1, 4, 15, 16, 17, 18, 20, 21) }
                 choices.randomOrNull()?.let { play(it, choices) }
             }.padding(15.dp)) {
-                Text("Lagi kangen siapa?", fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                Text("Ayza pilihkan lagu untuk menemani suasana.", color = AyzaMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                Text("💭  Lagi kangen siapa?", fontWeight = FontWeight.Black, fontSize = 16.sp)
+                Text("Biar Ayza yang nebak lagunya buat malam ini", color = Color(0xFFA6A6B0), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
             }
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                Stat("Selesai", completedTracks.toString(), Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth().padding(bottom = 20.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                Stat("Lagu selesai", completedTracks.toString(), Modifier.weight(1f))
                 Stat("Menit dengar", (listenedSeconds / 60).toString(), Modifier.weight(1f))
-                Stat("Teratas", topTrackTitle, Modifier.weight(1f))
+                Stat("Paling sering", topTrackTitle, Modifier.weight(1f))
             }
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Semua", "Favorit", "Baru diputar", "Baris lirik").forEach { name ->
-                    FilterChip(selected = chip == name, onClick = { chip = name; if (name == "Favorit" || name == "Baru diputar") collection() }, label = { Text(name, maxLines = 1) })
+            Row(Modifier.fillMaxWidth().padding(bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Semua", "♥ Favorit", "Baru diputar", "Baris lirik").forEach { name ->
+                    val key = when (name) { "♥ Favorit" -> "Favorit"; "Baru diputar" -> "Baru diputar"; "Baris lirik" -> "Baris lirik"; else -> "Semua" }
+                    Box(Modifier.clip(RoundedCornerShape(99.dp)).background(if (chip == key) Color.White else Color(0x0AFFFFFF)).border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(99.dp)).clickable { chip = key; if (key != "Semua") collection() }.padding(horizontal = 13.dp, vertical = 10.dp)) {
+                        Text(name, color = if (chip == key) Color(0xFF111116) else Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    }
                 }
             }
         }
-        item { Text("Playlist kamu", fontSize = 20.sp, fontWeight = FontWeight.Black) }
+        item { Text("Playlist kamu", fontSize = 20.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(bottom = 12.dp)) }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                listOf("Galau Berat", "Senja", "Pulang").forEachIndexed { index, name ->
-                    Column(Modifier.width(142.dp).clip(RoundedCornerShape(22.dp)).background(AyzaPanel).clickable {
+            Row(Modifier.fillMaxWidth().padding(bottom = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf("Galau Berat", "Senja", "Pulang").forEach { name ->
+                    Column(Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(glass).border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(24.dp)).clickable {
                         val ids = when (name) {
                             "Galau Berat" -> listOf(1, 4, 15, 16, 17, 18, 20)
                             "Senja" -> listOf(7, 10, 23, 25, 27, 30, 32)
@@ -550,289 +571,36 @@ private fun HomePage(tracks: List<AyzaTrack>, favoriteTracks: List<AyzaTrack>, h
                         }
                         val queue = tracks.filter { it.index in ids }
                         queue.firstOrNull()?.let { play(it, queue) }
-                    }.padding(13.dp)) {
+                    }.padding(12.dp)) {
                         Row {
-                            tracks.getOrNull(index)?.let { AyzaArtwork(it.index, Modifier.size(48.dp), circular = true) }
-                            tracks.getOrNull(index + 1)?.let { AyzaArtwork(it.index, Modifier.size(48.dp).offset(x = (-12).dp), circular = true) }
+                            tracks.getOrNull(if (name == "Galau Berat") 0 else if (name == "Senja") 7 else 12)?.let { AyzaArtwork(it.index, Modifier.size(43.dp), circular = true) }
+                            tracks.getOrNull(if (name == "Galau Berat") 4 else if (name == "Senja") 10 else 5)?.let { AyzaArtwork(it.index, Modifier.size(43.dp).offset(x = (-13).dp), circular = true) }
                         }
-                        Text(name, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 9.dp))
-                        Text("Playlist otomatis", color = AyzaMuted, fontSize = 11.sp)
+                        Text(name, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, modifier = Modifier.padding(top = 9.dp), maxLines = 1)
+                        Text("Playlist otomatis", color = AyzaMuted, fontSize = 10.sp)
                     }
                 }
             }
         }
-        item { Text("Piringan favoritmu", fontSize = 20.sp, fontWeight = FontWeight.Black) }
+        item { Text("Piringan favoritmu", fontSize = 20.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(bottom = 12.dp)) }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(13.dp)) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 favorites.forEach { track ->
                     Column(Modifier.width(112.dp).clickable { play(track, tracks) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                        AyzaArtwork(track.index, Modifier.size(104.dp), circular = true)
-                        Text(track.title, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                        AyzaArtwork(track.index, Modifier.size(112.dp).border(2.dp, Color(0x77FFFFFF), CircleShape), circular = true)
+                        Text(track.title, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 7.dp))
                         Text(track.artist, color = AyzaMuted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
         }
         item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("Semua lagu", fontSize = 20.sp, fontWeight = FontWeight.Black)
-                TextButton(onClick = collection) { Text("Koleksi") }
+                TextButton(onClick = collection) { Text("Koleksi", color = Color.White) }
             }
         }
         items(tracks, key = { it.index }) { track -> TrackRow(track) { play(track, tracks) } }
-    }
-}
-
-@Composable
-private fun SearchPage(query: String, onQuery: (String) -> Unit, results: List<AyzaTrack>, play: (AyzaTrack) -> Unit) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
-        Text("Cari musik", fontSize = 30.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 25.dp, bottom = 15.dp))
-        OutlinedTextField(query, onQuery, Modifier.fillMaxWidth(), placeholder = { Text("Judul atau penyanyi") }, leadingIcon = { Icon(Icons.Filled.Search, null) }, singleLine = true)
-        LazyColumn(contentPadding = PaddingValues(vertical = 12.dp)) { items(results, key = { it.index }) { TrackRow(it) { play(it) } } }
-    }
-}
-
-@Composable
-private fun CollectionPage(context: Context, tracks: List<AyzaTrack>, favorites: List<Int>, history: List<Int>, playlists: List<String>, selected: String?, onCreate: () -> Unit, onSelectPlaylist: (String?) -> Unit, onPlay: (AyzaTrack, List<AyzaTrack>) -> Unit, onAdd: (AyzaTrack) -> Unit, onDelete: (String) -> Unit, onRename: (String) -> Unit, onRemove: (AyzaTrack) -> Unit) {
-    val prefs = remember { context.getSharedPreferences("ayza_native", Context.MODE_PRIVATE) }
-    var mode by remember { mutableStateOf("Semua") }
-    val list = when {
-        selected != null -> prefs.getStringSet("playlist_" + selected, emptySet()).orEmpty().mapNotNull { id -> tracks.firstOrNull { it.index == id.toIntOrNull() } }
-        mode == "Favorit" -> tracks.filter { it.index in favorites }
-        mode == "Riwayat" -> history.mapNotNull { id -> tracks.firstOrNull { it.index == id } }
-        else -> tracks
-    }
-    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
-        Text("Koleksi", fontSize = 30.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 25.dp, bottom = 12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("Semua", "Favorit", "Riwayat").forEach { FilterChip(selected = mode == it && selected == null, onClick = { mode = it; onSelectPlaylist(null) }, label = { Text(it) }) }
-            FilterChip(selected = false, onClick = onCreate, label = { Text("+ Playlist") })
-        }
-        if (playlists.isNotEmpty()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                playlists.forEach { name ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        FilterChip(selected = selected == name, onClick = { onSelectPlaylist(name) }, label = { Text(name, maxLines = 1) })
-                        IconButton(onClick = { onRename(name) }, modifier = Modifier.size(30.dp)) { Icon(Icons.Filled.Edit, "Ubah nama playlist", tint = AyzaMuted, modifier = Modifier.size(16.dp)) }
-                        IconButton(onClick = { onDelete(name) }, modifier = Modifier.size(30.dp)) { Icon(Icons.Filled.Close, "Hapus playlist", tint = AyzaMuted, modifier = Modifier.size(16.dp)) }
-                    }
-                }
-            }
-        }
-        if (list.isNotEmpty() && selected != null) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { onPlay(list.first(), list) }, modifier = Modifier.weight(1f)) { Icon(Icons.Filled.PlayArrow, null); Text("Putar semua") }
-                OutlinedButton(onClick = { val shuffled = list.shuffled(); onPlay(shuffled.first(), shuffled) }, modifier = Modifier.weight(1f)) { Icon(Icons.Filled.Shuffle, null); Text("Acak") }
-            }
-        }
-        LazyColumn(contentPadding = PaddingValues(bottom = 12.dp)) { items(list, key = { it.index }) { track ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { TrackRow(track) { onPlay(track, list) } }
-                IconButton(onClick = { if (selected != null) onRemove(track) else onAdd(track) }) {
-                    Icon(if (selected != null) Icons.Filled.Close else Icons.Filled.Add,
-                        if (selected != null) "Hapus dari playlist" else "Tambahkan ke playlist")
-                }
-            }
-        } }
-    }
-}
-
-@Composable
-private fun ProfilePage(name: String, photoPath: String, coverIndex: Int, favorites: Int, history: Int, playlists: Int, savedLyrics: List<String>, edit: () -> Unit, pickPhoto: () -> Unit, pickCover: () -> Unit, dailyCover: () -> Unit, settings: () -> Unit) {
-    var creator by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
-        Text("Profil", fontSize = 32.sp, fontWeight = FontWeight.Black)
-        val photo = remember(photoPath) { if (photoPath.isNotBlank()) try { android.graphics.BitmapFactory.decodeFile(photoPath)?.asImageBitmap() } catch (_: Exception) { null } else null }
-        Box(Modifier.size(100.dp).clip(CircleShape).background(Brush.linearGradient(listOf(AyzaPink, Color(0xFF6148A8)))), contentAlignment = Alignment.Center) {
-            if (photo != null) Image(photo, contentDescription = "Foto profil", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            else AyzaArtwork(coverIndex, Modifier.fillMaxSize(), circular = true)
-        }
-        Text(name, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        Text("$favorites lagu favorit • $playlists playlist • ${savedLyrics.size} baris lirik", color = AyzaMuted)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = edit) { Icon(Icons.Filled.Edit, null); Spacer(Modifier.width(6.dp)); Text("Edit nama") }
-            OutlinedButton(onClick = pickPhoto) { Icon(Icons.Filled.PhotoCamera, null); Spacer(Modifier.width(6.dp)); Text("Foto") }
-            OutlinedButton(onClick = pickCover) { Icon(Icons.Filled.Album, null); Spacer(Modifier.width(6.dp)); Text("Sampul") }
-            Button(onClick = settings) { Icon(Icons.Filled.Settings, null); Spacer(Modifier.width(6.dp)); Text("Pengaturan") }
-        }
-        TextButton(onClick = dailyCover) { Text("Gunakan sampul harian") }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Stat("Favorit", favorites.toString(), Modifier.weight(1f))
-            Stat("Riwayat", history.toString(), Modifier.weight(1f))
-            Stat("Playlist", playlists.toString(), Modifier.weight(1f))
-        }
-        Text("Baris lirik tersimpan", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-        if (savedLyrics.isEmpty()) Text("Belum ada baris lirik yang disimpan.", color = AyzaMuted)
-        else savedLyrics.take(8).forEach { line ->
-            Text("“$line”", modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(AyzaPanel).padding(12.dp), fontWeight = FontWeight.Medium)
-        }
-        OutlinedButton(onClick = { creator = true }, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Filled.Info, null); Spacer(Modifier.width(8.dp)); Text("Tentang pembuat Ayza")
-        }
-    }
-    if (creator) {
-        AlertDialog(onDismissRequest = { creator = false }, title = { Text("Pembuat Ayza") },
-            text = { Text("Ayza dirancang dan dikembangkan oleh Syaddad Gharazimi. Semua bagian aplikasi, pengalaman pemutar, dan kurasi lagu dikembangkan untuk Ayza.") },
-            confirmButton = { TextButton(onClick = { creator = false }) { Text("Tutup") } })
-    }
-}
-
-@Composable
-private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, duration: Long, favorite: Boolean, onBack: () -> Unit, onToggle: () -> Unit, onNext: () -> Unit, onPrevious: () -> Unit, onSeek: (Long) -> Unit, onFavorite: () -> Unit, shuffle: Boolean, onShuffle: () -> Unit, repeat: Int, onRepeat: () -> Unit, speed: Float, onSpeed: () -> Unit, bass: Int, onBass: () -> Unit, note: String, onNote: (String) -> Unit, lyrics: String, detail: AyzaSongDetail?, savedLyrics: Set<String>, onSaveLyric: (String) -> Unit, onQueue: () -> Unit, onSleepTimer: () -> Unit, onAmbient: () -> Unit, ambientName: String, onShare: () -> Unit) {
-    var slider by remember(position) { mutableFloatStateOf(if (duration > 0) position.toFloat() / duration else 0f) }
-    var fullLyrics by remember(track?.index) { mutableStateOf(false) }
-    val lyricLines = remember(lyrics) {
-        lyrics.lineSequence().mapNotNull { line ->
-            val match = Regex("^\\[(\\d+):(\\d+(?:\\.\\d+)?)\\]\\s*(.*)$").find(line)
-            match?.let { (it.groupValues[1].toLongOrNull() ?: 0L) * 60_000L +
-                ((it.groupValues[2].toDoubleOrNull() ?: 0.0) * 1000).toLong() to it.groupValues[3] }
-        }.toList()
-    }
-    val activeLyric = lyricLines.indexOfLast { position >= it.first }.coerceAtLeast(0)
-    val vinylTransition = rememberInfiniteTransition(label = "vinyl-spin")
-    val vinylRotation by vinylTransition.animateFloat(0f, 360f,
-        infiniteRepeatable(tween(16_000, easing = LinearEasing)), label = "vinyl-rotation")
-    val visualizerPhase by vinylTransition.animateFloat(0f, 6.28f,
-        infiniteRepeatable(tween(1_100, easing = LinearEasing)), label = "visualizer-phase")
-    Column(Modifier.fillMaxSize().padding(horizontal = 22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 22.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            IconButton(onClick = onBack) { Icon(Icons.Filled.KeyboardArrowDown, "Tutup") }
-            Text("SEDANG DIPUTAR", color = AyzaMuted, fontSize = 11.sp, modifier = Modifier.align(Alignment.CenterVertically))
-            IconButton(onClick = onFavorite) { Icon(if (favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, "Favorit", tint = if (favorite) AyzaPink else Color.White) }
-        }
-        if (track != null) {
-            var swipeDistance by remember(track.index) { mutableFloatStateOf(0f) }
-            Box(Modifier.size(260.dp).pointerInput(track.index) {
-                detectHorizontalDragGestures(
-                    onHorizontalDrag = { _, amount -> swipeDistance += amount },
-                    onDragEnd = {
-                        if (swipeDistance < -70f) onNext()
-                        else if (swipeDistance > 70f) onPrevious()
-                        swipeDistance = 0f
-                    },
-                    onDragCancel = { swipeDistance = 0f }
-                )
-            }.pointerInput(track.index) {
-                detectTapGestures(onDoubleTap = { onFavorite() })
-            }) {
-                AyzaArtwork(track.index, Modifier.fillMaxSize().rotate(if (playing) vinylRotation else 0f), circular = true)
-            }
-        } else {
-            Box(Modifier.size(260.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFF47314B), Color(0xFF16161D)))), contentAlignment = Alignment.Center) {
-                Text("AYZA", fontSize = 38.sp, fontWeight = FontWeight.Black)
-            }
-        }
-        Row(Modifier.fillMaxWidth().height(30.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            repeat(17) { index ->
-                val height = if (playing) (5f + kotlin.math.abs(kotlin.math.sin((visualizerPhase + index * .58f).toDouble())).toFloat() * 22f).dp else 4.dp
-                Box(Modifier.padding(horizontal = 2.dp).width(3.dp).height(height).clip(RoundedCornerShape(4.dp)).background(if (playing) AyzaPink else AyzaMuted))
-            }
-        }
-        Text(track?.title ?: "Pilih lagu", fontSize = 23.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 22.dp))
-        Text(track?.artist ?: "", color = AyzaMuted)
-        if (detail != null) {
-            var aboutExpanded by remember(track?.index) { mutableStateOf(false) }
-            TextButton(onClick = { aboutExpanded = !aboutExpanded }, modifier = Modifier.fillMaxWidth()) {
-                Text(if (aboutExpanded) "Tutup informasi lagu ▲" else "Tentang lagu ini  ·  ketuk untuk membaca ▼")
-            }
-            if (aboutExpanded) {
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(AyzaPanel).padding(15.dp)) {
-                    Text(detail.description, lineHeight = 21.sp)
-                    Spacer(Modifier.height(12.dp))
-                    Text("Pencipta", color = AyzaMuted, fontSize = 12.sp)
-                    Text(detail.creator, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.height(8.dp))
-                    Text("Album", color = AyzaMuted, fontSize = 12.sp)
-                    Text(detail.album, fontWeight = FontWeight.SemiBold)
-                }
-            }
-        }
-        Slider(value = slider.coerceIn(0f, 1f), onValueChange = { slider = it }, onValueChangeFinished = { onSeek((slider * duration).toLong()) }, modifier = Modifier.padding(top = 18.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(timeText(position), color = AyzaMuted); Text(timeText(duration), color = AyzaMuted) }
-        Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onPrevious) { Icon(Icons.Filled.SkipPrevious, "Sebelumnya", modifier = Modifier.size(34.dp)) }
-            FilledIconButton(onClick = onToggle, modifier = Modifier.size(70.dp), shape = CircleShape) { Icon(if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, "Putar/Jeda", modifier = Modifier.size(38.dp)) }
-            IconButton(onClick = onNext) { Icon(Icons.Filled.SkipNext, "Berikutnya", modifier = Modifier.size(34.dp)) }
-        }
-        Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-            TextButton(onClick = onShuffle) { Text(if (shuffle) "Acak aktif" else "Acak") }
-            TextButton(onClick = onRepeat) { Text(listOf("Ulang mati", "Ulang semua", "Ulang satu")[repeat]) }
-            TextButton(onClick = onSpeed) { Text(speed.toString() + "×") }
-            TextButton(onClick = onBass) { Text(if (bass == 0) "Bass" else bass.toString() + " Hz") }
-        }
-        OutlinedTextField(note, onNote, Modifier.fillMaxWidth().padding(top = 10.dp), label = { Text("Catatan lagu") }, minLines = 2)
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-            TextButton(onClick = onQueue) { Icon(Icons.Filled.QueueMusic, null); Spacer(Modifier.width(5.dp)); Text("Antrean") }
-            TextButton(onClick = onSleepTimer) { Icon(Icons.Filled.Timer, null); Spacer(Modifier.width(5.dp)); Text("Timer tidur") }
-            TextButton(onClick = onAmbient) { Icon(Icons.Filled.Waves, null); Spacer(Modifier.width(5.dp)); Text(if (ambientName.isBlank()) "Ambient" else ambientName) }
-            TextButton(onClick = onShare) { Icon(Icons.Filled.Share, null); Spacer(Modifier.width(5.dp)); Text("Kartu") }
-        }
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("LIRIK", color = AyzaPink, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            TextButton(onClick = { fullLyrics = true }) { Text("Layar penuh") }
-        }
-        val lyricListState = rememberLazyListState()
-        LaunchedEffect(activeLyric, lyricLines.size) {
-            if (lyricLines.isNotEmpty()) lyricListState.animateScrollToItem(activeLyric.coerceIn(0, lyricLines.lastIndex))
-        }
-        if (lyricLines.isNotEmpty()) {
-            val startAt = lyricLines[activeLyric].first
-            val nextAt = lyricLines.getOrNull(activeLyric + 1)?.first ?: (startAt + 4_000L)
-            val lineProgress = ((position - startAt).toFloat() / (nextAt - startAt).coerceAtLeast(1L)).coerceIn(0f, 1f)
-            LazyColumn(state = lyricListState, modifier = Modifier.fillMaxWidth().weight(1f, fill = false).padding(top = 8.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
-                items(lyricLines.size) { index ->
-                    val line = lyricLines[index].second
-                    val highlighted = index == activeLyric
-                    val words = line.split(Regex("\\s+"))
-                    val annotated = buildAnnotatedString {
-                        words.forEachIndexed { wordIndex, word ->
-                            val wordProgress = (wordIndex + 1).toFloat() / words.size.coerceAtLeast(1)
-                            val color = if (highlighted && lineProgress >= wordProgress) Color.White else if (highlighted) AyzaPink else AyzaMuted
-                            withStyle(SpanStyle(color = color, fontWeight = if (highlighted && lineProgress >= wordProgress) FontWeight.Bold else FontWeight.Medium)) {
-                                append(word)
-                            }
-                            if (wordIndex < words.lastIndex) append(" ")
-                        }
-                    }
-                    Text(annotated, fontSize = if (highlighted) 18.sp else 14.sp,
-                        fontWeight = if (highlighted) FontWeight.Bold else FontWeight.Normal,
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onSaveLyric(line) }.background(if (line in savedLyrics) AyzaPink.copy(alpha = .16f) else Color.Transparent).padding(vertical = 10.dp, horizontal = 8.dp))
-                }
-            }
-            Text("Ketuk baris lirik untuk menyimpan atau menghapusnya dari koleksi.", color = AyzaMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
-        } else Text(if (lyrics.isBlank()) "Lirik belum tersedia untuk lagu ini." else lyrics,
-            color = AyzaMuted, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
-    }
-
-    if (fullLyrics) {
-        Dialog(onDismissRequest = { fullLyrics = false }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
-            Surface(Modifier.fillMaxSize(), color = AyzaBg) {
-                Column(Modifier.fillMaxSize().padding(20.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("LIRIK", color = AyzaPink, fontWeight = FontWeight.Bold)
-                            Text(track?.title ?: "Ayza", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        IconButton(onClick = { fullLyrics = false }) { Icon(Icons.Filled.Close, "Tutup lirik") }
-                    }
-                    if (lyricLines.isEmpty()) {
-                        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 18.dp)) {
-                            item { Text(lyrics.ifBlank { "Lirik belum tersedia untuk lagu ini." }, lineHeight = 25.sp) }
-                        }
-                    } else {
-                        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 18.dp)) {
-                            items(lyricLines.size) { index ->
-                                val line = lyricLines[index].second
-                                Text(line, color = if (index == activeLyric) Color.White else AyzaMuted,
-                                    fontSize = if (index == activeLyric) 20.sp else 16.sp,
-                                    fontWeight = if (index == activeLyric) FontWeight.Bold else FontWeight.Medium,
-                                    modifier = Modifier.fillMaxWidth().clickable { onSaveLyric(line) }.background(if (line in savedLyrics) AyzaPink.copy(alpha = .16f) else Color.Transparent).padding(vertical = 13.dp, horizontal = 8.dp))
-                            }
-                        }
-                    }
-                }
-            }
-        }
     }
 }
 
