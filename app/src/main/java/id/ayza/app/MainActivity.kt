@@ -108,6 +108,7 @@ private fun AyzaApp(context: Context) {
     var showQueue by remember { mutableStateOf(false) }
     var showSleepTimer by remember { mutableStateOf(false) }
     var showAmbient by remember { mutableStateOf(false) }
+    var showBass by remember { mutableStateOf(false) }
     var ambientName by remember { mutableStateOf(prefs.getString("ambient_name", "") ?: "") }
     var sleepTimerMinutes by remember { mutableIntStateOf(0) }
     var sleepTimerToken by remember { mutableIntStateOf(0) }
@@ -161,7 +162,7 @@ private fun AyzaApp(context: Context) {
                         shuffle = shuffle, onShuffle = { shuffle = !shuffle; AyzaPlayback.shuffle(context, shuffle) },
                         repeat = repeat, onRepeat = { repeat = (repeat + 1) % 3; AyzaPlayback.repeat(context, repeat) },
                         speed = speed, onSpeed = { speed = when (speed) { 1f -> 1.25f; 1.25f -> 1.5f; 1.5f -> .75f; else -> 1f }; AyzaPlayback.speed(context, speed) },
-                        bass = bass, onBass = { bass = if (bass == 0) 80 else 0; prefs.edit().putInt("bass", bass).apply(); AyzaPlayback.bass(context, bass) },
+                        bass = bass, onBass = { showBass = true },
                         note = note, onNote = { note = it; prefs.edit().putString("note_" + current, it).apply() },
                         lyrics = lyrics, detail = songDetails.getOrNull(current), savedLyrics = savedLyrics.toSet(),
                         onSaveLyric = { line ->
@@ -227,6 +228,26 @@ private fun AyzaApp(context: Context) {
                         addTrackTarget = null
                     }) { Text(name) } } } },
                     confirmButton = { TextButton(onClick = { addTrackTarget = null }) { Text("Tutup") } })
+            }
+            if (showBass) {
+                AlertDialog(onDismissRequest = { showBass = false }, title = { Text("Bass Boost") },
+                    text = { Column {
+                        Text("Pilih karakter frekuensi bass.", color = AyzaMuted)
+                        listOf(60, 80, 100, 120, 0).forEach { frequency ->
+                            TextButton(onClick = {
+                                bass = frequency
+                                prefs.edit().putInt("bass", bass).apply()
+                                AyzaPlayback.bass(context, bass)
+                                showBass = false
+                            }, modifier = Modifier.fillMaxWidth()) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(if (frequency == 0) "Matikan Bass Boost" else "$frequency Hz")
+                                    if (bass == frequency) Icon(Icons.Filled.Check, null, tint = AyzaPink)
+                                }
+                            }
+                        }
+                    } },
+                    confirmButton = { TextButton(onClick = { showBass = false }) { Text("Tutup") } })
             }
             if (showAmbient) {
                 AlertDialog(onDismissRequest = { showAmbient = false }, title = { Text("Ambient Sounds") },
