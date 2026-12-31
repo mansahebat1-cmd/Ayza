@@ -219,7 +219,7 @@ private fun AyzaApp(context: Context) {
                                 "Profil" -> ProfilePage(profileName, profilePhoto, favorites.size, history.size, playlists.size, savedLyrics.toList(), {
                                     editProfile = true
                                 }, { photoPicker.launch("image/*") }) { settings = true }
-                                else -> HomePage(tracks, favorites.size, history.size, listenedSeconds, completedTracks, { track, queue -> start(track, queue) }) { tab = "Koleksi" }
+                                else -> HomePage(tracks, tracks.filter { it.index in favorites }, history.size, listenedSeconds, completedTracks, { track, queue -> start(track, queue) }) { tab = "Koleksi" }
                             }
                         }
                         if (current >= 0) MiniPlayer(tracks.firstOrNull { it.index == current }, playing, { playerOpen = true }, { AyzaPlayback.toggle(context) })
@@ -400,7 +400,7 @@ private fun AyzaApp(context: Context) {
 }
 
 @Composable
-private fun HomePage(tracks: List<AyzaTrack>, favoriteCount: Int, historyCount: Int, listenedSeconds: Int, completedTracks: Int, play: (AyzaTrack, List<AyzaTrack>) -> Unit, collection: () -> Unit) {
+private fun HomePage(tracks: List<AyzaTrack>, favoriteTracks: List<AyzaTrack>, historyCount: Int, listenedSeconds: Int, completedTracks: Int, play: (AyzaTrack, List<AyzaTrack>) -> Unit, collection: () -> Unit) {
     var now by remember { mutableStateOf(java.time.LocalDateTime.now()) }
     var chip by remember { mutableStateOf("Semua") }
     LaunchedEffect(Unit) {
@@ -418,7 +418,7 @@ private fun HomePage(tracks: List<AyzaTrack>, favoriteCount: Int, historyCount: 
     val recommended = tracks.getOrNull((now.dayOfYear + now.hour) % tracks.size.coerceAtLeast(1)) ?: tracks.firstOrNull()
     val clockTransition = rememberInfiniteTransition(label = "clock-vinyl")
     val clockRotation by clockTransition.animateFloat(0f, 360f, infiniteRepeatable(tween(60_000, easing = LinearEasing)), label = "clock-rotation")
-    val favorites = tracks.take(6)
+    val favorites = if (favoriteTracks.isEmpty()) tracks.take(6) else favoriteTracks.take(6)
     LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -464,7 +464,7 @@ private fun HomePage(tracks: List<AyzaTrack>, favoriteCount: Int, historyCount: 
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 Stat("Selesai", completedTracks.toString(), Modifier.weight(1f))
                 Stat("Menit dengar", (listenedSeconds / 60).toString(), Modifier.weight(1f))
-                Stat("Favorit", favoriteCount.toString(), Modifier.weight(1f))
+                Stat("Favorit", favoriteTracks.size.toString(), Modifier.weight(1f))
             }
         }
         item {
