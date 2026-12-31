@@ -134,6 +134,7 @@ private fun AyzaApp(context: Context) {
     var activeQueue by remember { mutableStateOf(tracks) }
     var showQueue by remember { mutableStateOf(false) }
     var showSleepTimer by remember { mutableStateOf(false) }
+    var showStatsDialog by remember { mutableStateOf(false) }
     var showAmbient by remember { mutableStateOf(false) }
     var showBass by remember { mutableStateOf(false) }
     var ambientName by remember { mutableStateOf(prefs.getString("ambient_name", "") ?: "") }
@@ -274,7 +275,9 @@ private fun AyzaApp(context: Context) {
                                         tracks.firstOrNull { it.index == playCounts.maxByOrNull { entry -> entry.value }?.key }?.title ?: "-",
                                         playlists, { track, queue -> start(track, queue) }, { tab = "Koleksi" },
                                         { createPlaylist = true }, { selectedPlaylist = it; tab = "Koleksi" },
-                                        { tab = "Profil" }, { tab = "Pengaturan" }, collectionMode = true)
+                                        { tab = "Profil" }, { tab = "Pengaturan" }, collectionMode = true,
+                                        openLyrics = { tab = "Profil" }, openNotes = { tab = "Profil" },
+                                        openStats = { showStatsDialog = true }, openTimer = { showSleepTimer = true })
                                 }
                                 "Pengaturan" -> SettingsPage(
                                     onBack = { tab = "Beranda" },
@@ -310,7 +313,9 @@ private fun AyzaApp(context: Context) {
                                     tracks.firstOrNull { it.index == playCounts.maxByOrNull { entry -> entry.value }?.key }?.title ?: "-",
                                     playlists, { track, queue -> start(track, queue) }, { tab = "Koleksi" },
                                     { createPlaylist = true }, { selectedPlaylist = it; tab = "Koleksi" },
-                                    { tab = "Profil" }, { tab = "Pengaturan" })
+                                    { tab = "Profil" }, { tab = "Pengaturan" },
+                                    openLyrics = { tab = "Profil" }, openNotes = { tab = "Profil" },
+                                    openStats = { showStatsDialog = true }, openTimer = { showSleepTimer = true })
                             }
                         }
                         if (current >= 0) MiniPlayer(tracks.firstOrNull { it.index == current }, playing, miniDiscMode, { miniDiscMode = !miniDiscMode }, { playerOpen = true }, ::togglePlayback)
@@ -539,6 +544,21 @@ private fun AyzaApp(context: Context) {
                         }
                     } },
                     confirmButton = { TextButton(onClick = { showQueue = false }) { Text("Tutup") } })
+            }
+            if (showStatsDialog) {
+                AlertDialog(
+                    onDismissRequest = { showStatsDialog = false },
+                    title = { Text("Statistik dengar") },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Lagu selesai: " + completedTracks)
+                            Text("Menit dengar: " + (listenedSeconds / 60))
+                            Text("Favorit: " + favorites.size)
+                            Text("Playlist: " + playlists.size)
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = { showStatsDialog = false }) { Text("Tutup") } }
+                )
             }
             if (showSleepTimer) {
                 AlertDialog(onDismissRequest = { showSleepTimer = false }, title = { Text("Timer tidur") },
