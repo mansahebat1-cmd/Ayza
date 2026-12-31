@@ -84,6 +84,8 @@ private fun AyzaApp(context: Context) {
     var note by remember(current) { mutableStateOf(prefs.getString("note_" + current, "") ?: "") }
     val lyrics = remember(current) { AyzaLyrics.load(context, current) }
     var settings by remember { mutableStateOf(false) }
+    var editProfile by remember { mutableStateOf(false) }
+    var profileName by remember { mutableStateOf(prefs.getString("profile_name", "Pendengar Ayza") ?: "Pendengar Ayza") }
     var activeQueue by remember { mutableStateOf(tracks) }
     var showQueue by remember { mutableStateOf(false) }
     var showSleepTimer by remember { mutableStateOf(false) }
@@ -156,7 +158,9 @@ private fun AyzaApp(context: Context) {
                                 "Cari" -> SearchPage(query, { query = it }, tracks.filter { it.title.contains(query, true) || it.artist.contains(query, true) }, ::start)
                                 "Koleksi" -> CollectionPage(context, tracks, favorites.toList(), history.toList(), playlists, selectedPlaylist,
                                     onCreate = { createPlaylist = true }, onSelectPlaylist = { selectedPlaylist = it }, onPlay = { track, queue -> start(track, queue) }, onAdd = { addTrackTarget = it })
-                                "Profil" -> ProfilePage(favorites.size, history.size, playlists.size) { settings = true }
+                                "Profil" -> ProfilePage(profileName, favorites.size, history.size, playlists.size, savedLyrics.toList(), {
+                                    editProfile = true
+                                }) { settings = true }
                                 else -> HomePage(tracks, favorites.size, history.size, ::start) { tab = "Koleksi" }
                             }
                         }
@@ -168,6 +172,19 @@ private fun AyzaApp(context: Context) {
                         }
                     }
                 }
+            }
+            if (editProfile) {
+                var draftName by remember { mutableStateOf(profileName) }
+                AlertDialog(onDismissRequest = { editProfile = false }, title = { Text("Edit profil") },
+                    text = { OutlinedTextField(draftName, { draftName = it }, label = { Text("Nama profil") }, singleLine = true) },
+                    confirmButton = { TextButton(onClick = {
+                        if (draftName.isNotBlank()) {
+                            profileName = draftName.trim()
+                            prefs.edit().putString("profile_name", profileName).apply()
+                        }
+                        editProfile = false
+                    }) { Text("Simpan") } },
+                    dismissButton = { TextButton(onClick = { editProfile = false }) { Text("Batal") } })
             }
             if (createPlaylist) {
                 AlertDialog(onDismissRequest = { createPlaylist = false }, title = { Text("Playlist baru") },
@@ -414,16 +431,37 @@ private fun CollectionPage(context: Context, tracks: List<AyzaTrack>, favorites:
 }
 
 @Composable
-private fun ProfilePage(favorites: Int, history: Int, playlists: Int, settings: () -> Unit) {
+private fun ProfilePage(name: String, favorites: Int, history: Int, playlists: Int, savedLyrics: List<String>, edit: () -> Unit, settings: () -> Unit) {
+    var creator by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
         Text("Profil", fontSize = 32.sp, fontWeight = FontWeight.Black)
-        Box(Modifier.size(100.dp).clip(CircleShape).background(Brush.linearGradient(listOf(AyzaPink, Color(0xFF6148A8)))), contentAlignment = Alignment.Center) { Text("A", fontSize = 42.sp, fontWeight = FontWeight.Black) }
-        Text("Pendengar Ayza", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        Text("Koleksi musik dan aktivitas pemutaran", color = AyzaMuted)
-        Stat("Favorit", favorites.toString(), Modifier.fillMaxWidth())
-        Stat("Riwayat", history.toString(), Modifier.fillMaxWidth())
-        Stat("Playlist", playlists.toString(), Modifier.fillMaxWidth())
-        Button(onClick = settings) { Icon(Icons.Filled.Settings, null); Spacer(Modifier.width(7.dp)); Text("Pengaturan") }
+        Box(Modifier.size(100.dp).clip(CircleShape).background(Brush.linearGradient(listOf(AyzaPink, Color(0xFF6148A8)))), contentAlignment = Alignment.Center) {
+            Text(name.take(1).uppercase(), fontSize = 42.sp, fontWeight = FontWeight.Black)
+        }
+        Text(name, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text("$favorites lagu favorit • $playlists playlist • ${savedLyrics.size} baris lirik", color = AyzaMuted)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = edit) { Icon(Icons.Filled.Edit, null); Spacer(Modifier.width(6.dp)); Text("Edit nama") }
+            Button(onClick = settings) { Icon(Icons.Filled.Settings, null); Spacer(Modifier.width(6.dp)); Text("Pengaturan") }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Stat("Favorit", favorites.toString(), Modifier.weight(1f))
+            Stat("Riwayat", history.toString(), Modifier.weight(1f))
+            Stat("Playlist", playlists.toString(), Modifier.weight(1f))
+        }
+        Text("Baris lirik tersimpan", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        if (savedLyrics.isEmpty()) Text("Belum ada baris lirik yang disimpan.", color = AyzaMuted)
+        else savedLyrics.take(8).forEach { line ->
+            Text("“$line”", modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(AyzaPanel).padding(12.dp), fontWeight = FontWeight.Medium)
+        }
+        OutlinedButton(onClick = { creator = true }, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Filled.Info, null); Spacer(Modifier.width(8.dp)); Text("Tentang pembuat Ayza")
+        }
+    }
+    if (creator) {
+        AlertDialog(onDismissRequest = { creator = false }, title = { Text("Pembuat Ayza") },
+            text = { Text("Ayza dirancang dan dikembangkan oleh Syaddad Gharazimi. Semua bagian aplikasi, pengalaman pemutar, dan kurasi lagu dikembangkan untuk Ayza.") },
+            confirmButton = { TextButton(onClick = { creator = false }) { Text("Tutup") } })
     }
 }
 
