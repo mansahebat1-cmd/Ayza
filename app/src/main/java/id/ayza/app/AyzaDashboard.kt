@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Shuffle
@@ -66,7 +67,8 @@ internal fun AyzaDashboard(
     openLyrics: () -> Unit = {},
     openNotes: () -> Unit = {},
     openStats: () -> Unit = {},
-    openTimer: () -> Unit = {}
+    openTimer: () -> Unit = {},
+    removeSavedLyric: (AyzaSavedLyric) -> Unit = {}
 ) {
     var now by remember { mutableStateOf(LocalDateTime.now()) }
     var menuExpanded by remember { mutableStateOf(false) }
@@ -340,11 +342,21 @@ internal fun AyzaDashboard(
             if (savedLyrics.isEmpty()) item {
                 Text("Masih kosong.", color = DashMuted, modifier = Modifier.fillMaxWidth().padding(20.dp))
             } else items(savedLyrics, key = { "${it.trackIndex}-${it.text}" }) { line ->
-                Column(Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(glassShape).background(DashGlass)
-                    .border(1.dp, DashBorder, glassShape).padding(14.dp)) {
-                    Text("“${line.text}”", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                    Text(tracks.firstOrNull { it.index == line.trackIndex }?.let { it.title + " • " + it.artist } ?: "Lagu tersimpan lama",
-                        color = DashMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
+                Row(
+                    Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(glassShape).background(DashGlass)
+                        .border(1.dp, DashBorder, glassShape).clickable {
+                            tracks.firstOrNull { it.index == line.trackIndex }?.let { play(it, tracks) }
+                        }.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("“${line.text}”", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                        Text(tracks.firstOrNull { it.index == line.trackIndex }?.let { it.title + " • " + it.artist } ?: "Lagu tersimpan lama",
+                            color = DashMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
+                    }
+                    IconButton(onClick = { removeSavedLyric(line) }) {
+                        Icon(Icons.Filled.Close, "Hapus lirik tersimpan", tint = DashMuted)
+                    }
                 }
             }
         } else if (displayedTracks.isEmpty()) {
