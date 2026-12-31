@@ -210,7 +210,7 @@ private fun AyzaApp(context: Context) {
                                 "Profil" -> ProfilePage(profileName, profilePhoto, favorites.size, history.size, playlists.size, savedLyrics.toList(), {
                                     editProfile = true
                                 }, { photoPicker.launch("image/*") }) { settings = true }
-                                else -> HomePage(tracks, favorites.size, history.size, listenedSeconds, completedTracks, ::start) { tab = "Koleksi" }
+                                else -> HomePage(tracks, favorites.size, history.size, listenedSeconds, completedTracks, { track, queue -> start(track, queue) }) { tab = "Koleksi" }
                             }
                         }
                         if (current >= 0) MiniPlayer(tracks.firstOrNull { it.index == current }, playing, { playerOpen = true }, { AyzaPlayback.toggle(context) })
@@ -391,7 +391,7 @@ private fun AyzaApp(context: Context) {
 }
 
 @Composable
-private fun HomePage(tracks: List<AyzaTrack>, favoriteCount: Int, historyCount: Int, listenedSeconds: Int, completedTracks: Int, play: (AyzaTrack) -> Unit, collection: () -> Unit) {
+private fun HomePage(tracks: List<AyzaTrack>, favoriteCount: Int, historyCount: Int, listenedSeconds: Int, completedTracks: Int, play: (AyzaTrack, List<AyzaTrack>) -> Unit, collection: () -> Unit) {
     var now by remember { mutableStateOf(java.time.LocalDateTime.now()) }
     var chip by remember { mutableStateOf("Semua") }
     LaunchedEffect(Unit) {
@@ -414,7 +414,7 @@ private fun HomePage(tracks: List<AyzaTrack>, favoriteCount: Int, historyCount: 
                 Text("Ayza", fontSize = 34.sp, fontWeight = FontWeight.Black)
                 Row {
                     IconButton(onClick = collection) { Icon(Icons.Filled.History, "Riwayat") }
-                    IconButton(onClick = { tracks.randomOrNull()?.let(play) }) { Icon(Icons.Filled.Shuffle, "Putar acak") }
+                    IconButton(onClick = { tracks.randomOrNull()?.let { play(it, tracks) } }) { Icon(Icons.Filled.Shuffle, "Putar acak") }
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -429,7 +429,7 @@ private fun HomePage(tracks: List<AyzaTrack>, favoriteCount: Int, historyCount: 
             }
         }
         item {
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(Color(0xFF33223B), Color(0xFF15151D)))).clickable { recommended?.let(play) }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(Color(0xFF33223B), Color(0xFF15151D)))).clickable { recommended?.let { play(it, tracks) } }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 recommended?.let { AyzaArtwork(it.index, Modifier.size(112.dp), circular = true) }
                 Column(Modifier.weight(1f).padding(start = 15.dp)) {
                     Text("✦ PILIHAN BUAT KAMU", color = AyzaPink, fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -463,7 +463,15 @@ private fun HomePage(tracks: List<AyzaTrack>, favoriteCount: Int, historyCount: 
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 listOf("Galau Berat", "Senja", "Pulang").forEachIndexed { index, name ->
-                    Column(Modifier.width(142.dp).clip(RoundedCornerShape(22.dp)).background(AyzaPanel).clickable { collection() }.padding(13.dp)) {
+                    Column(Modifier.width(142.dp).clip(RoundedCornerShape(22.dp)).background(AyzaPanel).clickable {
+                        val ids = when (name) {
+                            "Galau Berat" -> listOf(1, 4, 15, 16, 17, 18, 20)
+                            "Senja" -> listOf(7, 10, 23, 25, 27, 30, 32)
+                            else -> listOf(0, 5, 7, 12, 14, 25, 29)
+                        }
+                        val queue = tracks.filter { it.index in ids }
+                        queue.firstOrNull()?.let { play(it, queue) }
+                    }.padding(13.dp)) {
                         Row {
                             tracks.getOrNull(index)?.let { AyzaArtwork(it.index, Modifier.size(48.dp), circular = true) }
                             tracks.getOrNull(index + 1)?.let { AyzaArtwork(it.index, Modifier.size(48.dp).offset(x = (-12).dp), circular = true) }
@@ -478,7 +486,7 @@ private fun HomePage(tracks: List<AyzaTrack>, favoriteCount: Int, historyCount: 
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(13.dp)) {
                 favorites.forEach { track ->
-                    Column(Modifier.width(112.dp).clickable { play(track) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.width(112.dp).clickable { play(track, tracks) }, horizontalAlignment = Alignment.CenterHorizontally) {
                         AyzaArtwork(track.index, Modifier.size(104.dp), circular = true)
                         Text(track.title, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
                         Text(track.artist, color = AyzaMuted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -492,7 +500,7 @@ private fun HomePage(tracks: List<AyzaTrack>, favoriteCount: Int, historyCount: 
                 TextButton(onClick = collection) { Text("Koleksi") }
             }
         }
-        items(tracks, key = { it.index }) { track -> TrackRow(track) { play(track) } }
+        items(tracks, key = { it.index }) { track -> TrackRow(track) { play(track, tracks) } }
     }
 }
 
