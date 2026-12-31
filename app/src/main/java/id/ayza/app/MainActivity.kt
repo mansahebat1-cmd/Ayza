@@ -68,7 +68,9 @@ private fun AyzaApp(context: Context) {
     var speed by remember { mutableFloatStateOf(1f) }
     var bass by remember { mutableIntStateOf(prefs.getInt("bass", 0)) }
     val favorites = remember { mutableStateListOf<Int>().apply { addAll(prefs.getStringSet("favorites", emptySet()).orEmpty().mapNotNull { it.toIntOrNull() }) } }
-    val history = remember { mutableStateListOf<Int>() }
+    val history = remember { mutableStateListOf<Int>().apply {
+        addAll(prefs.getString("history_order", "").orEmpty().split(",").mapNotNull { it.toIntOrNull() }.distinct())
+    } }
     var playlists by remember { mutableStateOf(prefs.getStringSet("playlist_names", emptySet()).orEmpty().toList().sorted()) }
     var createPlaylist by remember { mutableStateOf(false) }
     var playlistName by remember { mutableStateOf("") }
@@ -77,6 +79,10 @@ private fun AyzaApp(context: Context) {
     var note by remember(current) { mutableStateOf(prefs.getString("note_" + current, "") ?: "") }
     val lyrics = remember(current) { AyzaLyrics.load(context, current) }
     var settings by remember { mutableStateOf(false) }
+    var activeQueue by remember { mutableStateOf(tracks) }
+    var showQueue by remember { mutableStateOf(false) }
+    var showSleepTimer by remember { mutableStateOf(false) }
+    var sleepTimerMinutes by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -89,6 +95,7 @@ private fun AyzaApp(context: Context) {
                 prefs.edit().putInt("last_track", idx).apply()
                 history.remove(idx)
                 history.add(0, idx)
+                prefs.edit().putString("history_order", history.joinToString(",")).apply()
             }
             delay(300)
         }
@@ -96,6 +103,7 @@ private fun AyzaApp(context: Context) {
 
     fun start(track: AyzaTrack, queue: List<AyzaTrack> = tracks) {
         val list = queue.ifEmpty { tracks }
+        activeQueue = list
         val index = list.indexOfFirst { it.index == track.index }.coerceAtLeast(0)
         AyzaPlayback.play(context, list, index)
         current = track.index
@@ -103,6 +111,7 @@ private fun AyzaApp(context: Context) {
         prefs.edit().putInt("last_track", track.index).apply()
         history.remove(track.index)
         history.add(0, track.index)
+        prefs.edit().putString("history_order", history.joinToString(",")).apply()
     }
 
     MaterialTheme(colorScheme = darkColorScheme(background = AyzaBg, surface = AyzaPanel, primary = Color.White, secondary = AyzaPink)) {
@@ -123,7 +132,8 @@ private fun AyzaApp(context: Context) {
                         repeat = repeat, onRepeat = { repeat = (repeat + 1) % 3; AyzaPlayback.repeat(context, repeat) },
                         speed = speed, onSpeed = { speed = when (speed) { 1f -> 1.25f; 1.25f -> 1.5f; 1.5f -> .75f; else -> 1f }; AyzaPlayback.speed(context, speed) },
                         bass = bass, onBass = { bass = if (bass == 0) 80 else 0; prefs.edit().putInt("bass", bass).apply(); AyzaPlayback.bass(context, bass) },
-                        note = note, onNote = { note = it; prefs.edit().putString("note_" + current, it).apply() }, lyrics = lyrics
+                        note = note, onNote = { note = it; prefs.edit().putString("note_" + current, it).apply() },
+                        lyrics = lyrics, onQueue = { showQueue = true }, onSleepTimer = { showSleepTimer = true })
                     )
                 } else {
                     Column(Modifier.fillMaxSize()) {
@@ -168,6 +178,40 @@ private fun AyzaApp(context: Context) {
                         addTrackTarget = null
                     }) { Text(name) } } } },
                     confirmButton = { TextButton(onClick = { addTrackTarget = null }) { Text("Tutup") } })
+            }
+            if (showQueue) {
+                AlertDialog(onDismissRequest = { showQueue = false }, title = { Text("Antrean pemutaran") },
+                    text = { LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                        items(activeQueue, key = { it.index }) { track ->
+                            TextButton(onClick = { showQueue = false; start(track, activeQueue) }, modifier = Modifier.fillMaxWidth()) {
+                                Column(Modifier.fillMaxWidth()) {
+                                    Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                        fontWeight = if (track.index == current) FontWeight.Bold else FontWeight.Normal)
+                                    Text(track.artist, color = AyzaMuted, fontSize = 12.sp)
+                                }
+                            }
+                        }
+                    } },
+                    confirmButton = { TextButton(onClick = { showQueue = false }) { Text("Tutup") } })
+            }
+            if (showSleepTimer) {
+                AlertDialog(onDismissRequest = { showSleepTimer = false }, title = { Text("Timer tidur") },
+                    text = { Column {
+                        Text("Musik akan berhenti otomatis setelah waktu yang dipilih.")
+                        listOf(5, 10, 15, 30, 45, 60, 0).forEach { minutes ->
+                            TextButton(onClick = { sleepTimerMinutes = minutes; showSleepTimer = false }) {
+                                Text(if (minutes == 0) "Matikan timer" else "$minutes menit")
+                            }
+                        }
+                    } },
+                    confirmButton = { TextButton(onClick = { showSleepTimer = false }) { Text("Tutup") } })
+            }
+            LaunchedEffect(sleepTimerMinutes) {
+                if (sleepTimerMinutes > 0) {
+                    delay(sleepTimerMinutes * 60_000L)
+                    AyzaPlayback.toggle(context)
+                    sleepTimerMinutes = 0
+                }
             }
             if (settings) {
                 AlertDialog(onDismissRequest = { settings = false }, title = { Text("Pengaturan Ayza") },
@@ -255,7 +299,7 @@ private fun ProfilePage(favorites: Int, history: Int, playlists: Int, settings: 
 }
 
 @Composable
-private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, duration: Long, favorite: Boolean, onBack: () -> Unit, onToggle: () -> Unit, onNext: () -> Unit, onPrevious: () -> Unit, onSeek: (Long) -> Unit, onFavorite: () -> Unit, shuffle: Boolean, onShuffle: () -> Unit, repeat: Int, onRepeat: () -> Unit, speed: Float, onSpeed: () -> Unit, bass: Int, onBass: () -> Unit, note: String, onNote: (String) -> Unit, lyrics: String) {
+private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, duration: Long, favorite: Boolean, onBack: () -> Unit, onToggle: () -> Unit, onNext: () -> Unit, onPrevious: () -> Unit, onSeek: (Long) -> Unit, onFavorite: () -> Unit, shuffle: Boolean, onShuffle: () -> Unit, repeat: Int, onRepeat: () -> Unit, speed: Float, onSpeed: () -> Unit, bass: Int, onBass: () -> Unit, note: String, onNote: (String) -> Unit, lyrics: String, onQueue: () -> Unit, onSleepTimer: () -> Unit) {
     var slider by remember(position) { mutableFloatStateOf(if (duration > 0) position.toFloat() / duration else 0f) }
     Column(Modifier.fillMaxSize().padding(horizontal = 22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 22.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -282,7 +326,29 @@ private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, du
             TextButton(onClick = onBass) { Text(if (bass == 0) "Bass" else bass.toString() + " Hz") }
         }
         OutlinedTextField(note, onNote, Modifier.fillMaxWidth().padding(top = 10.dp), label = { Text("Catatan lagu") }, minLines = 2)
-        Text(if (lyrics.isBlank()) "Lirik belum tersedia untuk lagu ini." else lyrics, color = AyzaMuted, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+            TextButton(onClick = onQueue) { Icon(Icons.Filled.QueueMusic, null); Spacer(Modifier.width(5.dp)); Text("Antrean") }
+            TextButton(onClick = onSleepTimer) { Icon(Icons.Filled.Timer, null); Spacer(Modifier.width(5.dp)); Text("Timer tidur") }
+        }
+        val lyricLines = remember(lyrics) {
+            lyrics.lineSequence().mapNotNull { line ->
+                val match = Regex("^\\[(\\d+):(\\d+(?:\\.\\d+)?)\\]\\s*(.*)$").find(line)
+                match?.let { (it.groupValues[1].toLongOrNull() ?: 0L) * 60_000L +
+                    ((it.groupValues[2].toDoubleOrNull() ?: 0.0) * 1000).toLong() to it.groupValues[3] }
+            }.toList()
+        }
+        val activeLyric = lyricLines.indexOfLast { position >= it.first }.coerceAtLeast(0)
+        if (lyricLines.isNotEmpty()) {
+            LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false).padding(top = 8.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
+                items(lyricLines.size) { index ->
+                    Text(lyricLines[index].second, color = if (index == activeLyric) Color.White else AyzaMuted,
+                        fontSize = if (index == activeLyric) 17.sp else 14.sp,
+                        fontWeight = if (index == activeLyric) FontWeight.Bold else FontWeight.Normal,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp))
+                }
+            }
+        } else Text(if (lyrics.isBlank()) "Lirik belum tersedia untuk lagu ini." else lyrics,
+            color = AyzaMuted, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
     }
 }
 
