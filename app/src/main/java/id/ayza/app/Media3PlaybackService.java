@@ -204,7 +204,11 @@ public class Media3PlaybackService extends MediaSessionService {
                         .setArtist(row.optString("artist", ""))
                         .setAlbumTitle("Ayza");
                 try (java.io.InputStream artworkStream = getAssets().open("artwork/" + row.optInt("index", i) + ".jpg")) {
-                    byte[] artworkBytes = artworkStream.readAllBytes();
+                    java.io.ByteArrayOutputStream artworkBuffer = new java.io.ByteArrayOutputStream();
+                    byte[] chunk = new byte[8192];
+                    int read;
+                    while ((read = artworkStream.read(chunk)) != -1) artworkBuffer.write(chunk, 0, read);
+                    byte[] artworkBytes = artworkBuffer.toByteArray();
                     if (artworkBytes.length > 1000) {
                         metadataBuilder.setArtworkData(artworkBytes, MediaMetadata.PICTURE_TYPE_FRONT_COVER);
                     }
