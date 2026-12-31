@@ -82,6 +82,8 @@ private fun AyzaApp(context: Context) {
     var activeQueue by remember { mutableStateOf(tracks) }
     var showQueue by remember { mutableStateOf(false) }
     var showSleepTimer by remember { mutableStateOf(false) }
+    var showAmbient by remember { mutableStateOf(false) }
+    var ambientName by remember { mutableStateOf(prefs.getString("ambient_name", "") ?: "") }
     var sleepTimerMinutes by remember { mutableIntStateOf(0) }
     var sleepTimerToken by remember { mutableIntStateOf(0) }
     val songDetails = remember { AyzaDetails.load(context) }
@@ -141,7 +143,7 @@ private fun AyzaApp(context: Context) {
                             if (line in savedLyrics) savedLyrics.remove(line) else savedLyrics.add(line)
                             prefs.edit().putStringSet("saved_lyrics", savedLyrics.toSet()).apply()
                         },
-                        onQueue = { showQueue = true }, onSleepTimer = { showSleepTimer = true })
+                        onQueue = { showQueue = true }, onSleepTimer = { showSleepTimer = true }, onAmbient = { showAmbient = true }, ambientName = ambientName)
                 } else {
                     Column(Modifier.fillMaxSize()) {
                         Box(Modifier.weight(1f)) {
@@ -185,6 +187,32 @@ private fun AyzaApp(context: Context) {
                         addTrackTarget = null
                     }) { Text(name) } } } },
                     confirmButton = { TextButton(onClick = { addTrackTarget = null }) { Text("Tutup") } })
+            }
+            if (showAmbient) {
+                AlertDialog(onDismissRequest = { showAmbient = false }, title = { Text("Ambient Sounds") },
+                    text = { Column {
+                        Text("Suara latar berjalan bersamaan dengan musik utama.", color = AyzaMuted)
+                        listOf("Ocean Waves", "Forest Ambience", "Fireplace", "Flowing Water", "Night Ambience", "White Noise").forEach { name ->
+                            TextButton(onClick = {
+                                ambientName = name
+                                prefs.edit().putString("ambient_name", name).apply()
+                                AyzaAmbient.start(name)
+                                showAmbient = false
+                            }, modifier = Modifier.fillMaxWidth()) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(name)
+                                    if (ambientName == name) Icon(Icons.Filled.Check, null, tint = AyzaPink)
+                                }
+                            }
+                        }
+                        TextButton(onClick = {
+                            AyzaAmbient.stop()
+                            ambientName = ""
+                            prefs.edit().remove("ambient_name").apply()
+                            showAmbient = false
+                        }, modifier = Modifier.fillMaxWidth()) { Text("Matikan ambient") }
+                    } },
+                    confirmButton = { TextButton(onClick = { showAmbient = false }) { Text("Tutup") } })
             }
             if (showQueue) {
                 AlertDialog(onDismissRequest = { showQueue = false }, title = { Text("Antrean pemutaran") },
@@ -314,7 +342,7 @@ private fun ProfilePage(favorites: Int, history: Int, playlists: Int, settings: 
 }
 
 @Composable
-private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, duration: Long, favorite: Boolean, onBack: () -> Unit, onToggle: () -> Unit, onNext: () -> Unit, onPrevious: () -> Unit, onSeek: (Long) -> Unit, onFavorite: () -> Unit, shuffle: Boolean, onShuffle: () -> Unit, repeat: Int, onRepeat: () -> Unit, speed: Float, onSpeed: () -> Unit, bass: Int, onBass: () -> Unit, note: String, onNote: (String) -> Unit, lyrics: String, detail: AyzaSongDetail?, savedLyrics: Set<String>, onSaveLyric: (String) -> Unit, onQueue: () -> Unit, onSleepTimer: () -> Unit) {
+private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, duration: Long, favorite: Boolean, onBack: () -> Unit, onToggle: () -> Unit, onNext: () -> Unit, onPrevious: () -> Unit, onSeek: (Long) -> Unit, onFavorite: () -> Unit, shuffle: Boolean, onShuffle: () -> Unit, repeat: Int, onRepeat: () -> Unit, speed: Float, onSpeed: () -> Unit, bass: Int, onBass: () -> Unit, note: String, onNote: (String) -> Unit, lyrics: String, detail: AyzaSongDetail?, savedLyrics: Set<String>, onSaveLyric: (String) -> Unit, onQueue: () -> Unit, onSleepTimer: () -> Unit, onAmbient: () -> Unit, ambientName: String) {
     var slider by remember(position) { mutableFloatStateOf(if (duration > 0) position.toFloat() / duration else 0f) }
     Column(Modifier.fillMaxSize().padding(horizontal = 22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 22.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -361,6 +389,7 @@ private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, du
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
             TextButton(onClick = onQueue) { Icon(Icons.Filled.QueueMusic, null); Spacer(Modifier.width(5.dp)); Text("Antrean") }
             TextButton(onClick = onSleepTimer) { Icon(Icons.Filled.Timer, null); Spacer(Modifier.width(5.dp)); Text("Timer tidur") }
+            TextButton(onClick = onAmbient) { Icon(Icons.Filled.Waves, null); Spacer(Modifier.width(5.dp)); Text(if (ambientName.isBlank()) "Ambient" else ambientName) }
         }
         val lyricLines = remember(lyrics) {
             lyrics.lineSequence().mapNotNull { line ->
