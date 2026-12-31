@@ -1,7 +1,13 @@
 package id.ayza.app
 
 import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.os.Bundle
+import android.widget.Toast
+import kotlin.math.abs
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -200,6 +206,27 @@ private fun AyzaApp(context: Context) {
         } else {
             AyzaPlayback.toggle(context)
         }
+    }
+
+    DisposableEffect(context, tracks) {
+        val manager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        val accelerometer = manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+        var lastShakeAt = 0L
+        val listener = object : SensorEventListener {
+            override fun onSensorChanged(event: SensorEvent) {
+                val force = abs(event.values[0]) + abs(event.values[1]) + abs(event.values[2])
+                val now = System.currentTimeMillis()
+                if (force > 42f && now - lastShakeAt > 1600L && tracks.isNotEmpty()) {
+                    lastShakeAt = now
+                    val chosen = tracks.random()
+                    start(chosen, tracks)
+                    Toast.makeText(context, "🎲 " + chosen.title, Toast.LENGTH_SHORT).show()
+                }
+            }
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+        }
+        if (accelerometer != null) manager.registerListener(listener, accelerometer, SensorManager.SENSOR_DELAY_NORMAL)
+        onDispose { manager.unregisterListener(listener) }
     }
 
     MaterialTheme(colorScheme = darkColorScheme(background = AyzaBg, surface = AyzaPanel, primary = Color.White, secondary = AyzaPink)) {
