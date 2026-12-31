@@ -208,7 +208,14 @@ private fun AyzaApp(context: Context) {
                             when (tab) {
                                 "Cari" -> SearchPage(query, { query = it }, tracks.filter { it.title.contains(query, true) || it.artist.contains(query, true) || AyzaLyrics.load(context, it.index).contains(query, true) || songDetails.getOrNull(it.index)?.description?.contains(query, true) == true }, ::start)
                                 "Koleksi" -> CollectionPage(context, tracks, favorites.toList(), history.toList(), playlists, selectedPlaylist,
-                                    onCreate = { createPlaylist = true }, onSelectPlaylist = { selectedPlaylist = it }, onPlay = { track, queue -> start(track, queue) }, onAdd = { addTrackTarget = it }, onDelete = { deletePlaylistTarget = it })
+                                    onCreate = { createPlaylist = true }, onSelectPlaylist = { selectedPlaylist = it }, onPlay = { track, queue -> start(track, queue) }, onAdd = { addTrackTarget = it }, onDelete = { deletePlaylistTarget = it }, onRemove = { track ->
+                                        selectedPlaylist?.let { name ->
+                                            val key = "playlist_" + name
+                                            val ids = prefs.getStringSet(key, emptySet()).orEmpty().toMutableSet()
+                                            ids.remove(track.index.toString())
+                                            prefs.edit().putStringSet(key, ids).apply()
+                                        }
+                                    })
                                 "Profil" -> ProfilePage(profileName, profilePhoto, favorites.size, history.size, playlists.size, savedLyrics.toList(), {
                                     editProfile = true
                                 }, { photoPicker.launch("image/*") }) { settings = true }
@@ -522,7 +529,7 @@ private fun SearchPage(query: String, onQuery: (String) -> Unit, results: List<A
 }
 
 @Composable
-private fun CollectionPage(context: Context, tracks: List<AyzaTrack>, favorites: List<Int>, history: List<Int>, playlists: List<String>, selected: String?, onCreate: () -> Unit, onSelectPlaylist: (String?) -> Unit, onPlay: (AyzaTrack, List<AyzaTrack>) -> Unit, onAdd: (AyzaTrack) -> Unit, onDelete: (String) -> Unit) {
+private fun CollectionPage(context: Context, tracks: List<AyzaTrack>, favorites: List<Int>, history: List<Int>, playlists: List<String>, selected: String?, onCreate: () -> Unit, onSelectPlaylist: (String?) -> Unit, onPlay: (AyzaTrack, List<AyzaTrack>) -> Unit, onAdd: (AyzaTrack) -> Unit, onDelete: (String) -> Unit, onRemove: (AyzaTrack) -> Unit) {
     val prefs = remember { context.getSharedPreferences("ayza_native", Context.MODE_PRIVATE) }
     var mode by remember { mutableStateOf("Semua") }
     val list = when {
@@ -550,7 +557,10 @@ private fun CollectionPage(context: Context, tracks: List<AyzaTrack>, favorites:
         LazyColumn(contentPadding = PaddingValues(bottom = 12.dp)) { items(list, key = { it.index }) { track ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { TrackRow(track) { onPlay(track, list) } }
-                IconButton(onClick = { onAdd(track) }) { Icon(Icons.Filled.Add, "Tambahkan ke playlist") }
+                IconButton(onClick = { if (selected != null) onRemove(track) else onAdd(track) }) {
+                    Icon(if (selected != null) Icons.Filled.Close else Icons.Filled.Add,
+                        if (selected != null) "Hapus dari playlist" else "Tambahkan ke playlist")
+                }
             }
         } }
     }
