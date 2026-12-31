@@ -141,7 +141,7 @@ private fun AyzaApp(context: Context) {
     var sleepTimerMinutes by remember { mutableIntStateOf(0) }
     var sleepTimerToken by remember { mutableIntStateOf(0) }
     val songDetails = remember { AyzaDetails.load(context) }
-    val savedLyrics = remember { mutableStateListOf<AyzaSavedLyric>().apply { addAll(prefs.getStringSet("saved_lyrics", emptySet()).orEmpty().map(AyzaSavedLyric::decode)) } }
+    val savedLyrics = remember { mutableStateListOf<AyzaSavedLyric>().apply { addAll(prefs.getStringSet("saved_lyrics", emptySet()).orEmpty().map { AyzaSavedLyric.decode(it) }) } }
 
     LaunchedEffect(Unit) {
         var previousIndex = current
