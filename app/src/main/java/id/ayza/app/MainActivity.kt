@@ -77,6 +77,8 @@ private fun AyzaApp(context: Context) {
     var playing by remember { mutableStateOf(Media3PlaybackService.isPlaying) }
     var position by remember { mutableLongStateOf(0L) }
     var duration by remember { mutableLongStateOf(0L) }
+    var listenedSeconds by remember { mutableIntStateOf(prefs.getInt("listened_seconds", 0)) }
+    var completedTracks by remember { mutableIntStateOf(prefs.getInt("completed_tracks", 0)) }
     var playerOpen by remember { mutableStateOf(false) }
     var shuffle by remember { mutableStateOf(false) }
     var repeat by remember { mutableIntStateOf(Player.REPEAT_MODE_OFF) }
@@ -121,18 +123,39 @@ private fun AyzaApp(context: Context) {
     val savedLyrics = remember { mutableStateListOf<String>().apply { addAll(prefs.getStringSet("saved_lyrics", emptySet()).orEmpty()) } }
 
     LaunchedEffect(Unit) {
+        var previousIndex = current
+        var previousPosition = 0L
+        var previousDuration = 0L
+        var accumulated = 0L
         while (true) {
             playing = Media3PlaybackService.isPlaying
             position = Media3PlaybackService.currentPositionMs
             duration = Media3PlaybackService.currentDurationMs
             val idx = Media3PlaybackService.currentIndex
-            if (idx >= 0 && idx != current) {
+            if (playing && idx >= 0 && idx == previousIndex && position >= previousPosition && position - previousPosition < 1500L) {
+                accumulated += position - previousPosition
+                if (accumulated >= 1000L) {
+                    val add = (accumulated / 1000L).toInt()
+                    listenedSeconds += add
+                    accumulated %= 1000L
+                    prefs.edit().putInt("listened_seconds", listenedSeconds).apply()
+                }
+            }
+            if (idx >= 0 && idx != previousIndex) {
+                if (previousIndex >= 0 && previousDuration > 0 && previousPosition >= previousDuration - 1200L) {
+                    completedTracks++
+                    prefs.edit().putInt("completed_tracks", completedTracks).apply()
+                }
+                previousIndex = idx
                 current = idx
                 prefs.edit().putInt("last_track", idx).apply()
                 history.remove(idx)
                 history.add(0, idx)
                 prefs.edit().putString("history_order", history.joinToString(",")).apply()
+                accumulated = 0L
             }
+            previousPosition = position
+            previousDuration = duration
             delay(300)
         }
     }
@@ -185,7 +208,7 @@ private fun AyzaApp(context: Context) {
                                 "Profil" -> ProfilePage(profileName, profilePhoto, favorites.size, history.size, playlists.size, savedLyrics.toList(), {
                                     editProfile = true
                                 }, { photoPicker.launch("image/*") }) { settings = true }
-                                else -> HomePage(tracks, favorites.size, history.size, ::start) { tab = "Koleksi" }
+                                else -> HomePage(tracks, favorites.size, history.size, listenedSeconds, completedTracks, ::start) { tab = "Koleksi" }
                             }
                         }
                         if (current >= 0) MiniPlayer(tracks.firstOrNull { it.index == current }, playing, { playerOpen = true }, { AyzaPlayback.toggle(context) })
@@ -366,7 +389,7 @@ private fun AyzaApp(context: Context) {
 }
 
 @Composable
-private fun HomePage(tracks: List<AyzaTrack>, favoriteCount: Int, historyCount: Int, play: (AyzaTrack) -> Unit, collection: () -> Unit) {
+private fun HomePage(tracks: List<AyzaTrack>, favoriteCount: Int, historyCount: Int, listenedSeconds: Int, completedTracks: Int, play: (AyzaTrack) -> Unit, collection: () -> Unit) {
     var now by remember { mutableStateOf(java.time.LocalDateTime.now()) }
     var chip by remember { mutableStateOf("Semua") }
     LaunchedEffect(Unit) {
@@ -422,9 +445,9 @@ private fun HomePage(tracks: List<AyzaTrack>, favoriteCount: Int, historyCount: 
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                Stat("Lagu", tracks.size.toString(), Modifier.weight(1f))
+                Stat("Selesai", completedTracks.toString(), Modifier.weight(1f))
+                Stat("Menit dengar", (listenedSeconds / 60).toString(), Modifier.weight(1f))
                 Stat("Favorit", favoriteCount.toString(), Modifier.weight(1f))
-                Stat("Riwayat", historyCount.toString(), Modifier.weight(1f))
             }
         }
         item {
