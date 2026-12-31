@@ -248,7 +248,7 @@ private fun AyzaApp(context: Context) {
                                     profileCoverIndex = (java.time.LocalDateTime.now().dayOfYear + java.time.LocalDateTime.now().hour) % tracks.size.coerceAtLeast(1)
                                     prefs.edit().remove("profile_photo").putInt("profile_cover", profileCoverIndex).apply()
                                 }) { settings = true }
-                                else -> HomePage(tracks, tracks.filter { it.index in favorites }, history.size, listenedSeconds, completedTracks,
+                                else -> AyzaDashboard(tracks, tracks.filter { it.index in favorites }, history.mapNotNull { id -> tracks.firstOrNull { it.index == id } }, savedLyrics.toList(), listenedSeconds, completedTracks,
                                     tracks.firstOrNull { it.index == playCounts.maxByOrNull { entry -> entry.value }?.key }?.title ?: "-",
                                     playlists, { track, queue -> start(track, queue) }, { tab = "Koleksi" },
                                     { createPlaylist = true }, { selectedPlaylist = it; tab = "Koleksi" },
