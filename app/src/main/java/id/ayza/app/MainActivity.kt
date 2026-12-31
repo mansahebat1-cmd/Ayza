@@ -554,6 +554,12 @@ private fun CollectionPage(context: Context, tracks: List<AyzaTrack>, favorites:
                 }
             }
         }
+        if (list.isNotEmpty() && selected != null) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { onPlay(list.first(), list) }, modifier = Modifier.weight(1f)) { Icon(Icons.Filled.PlayArrow, null); Text("Putar semua") }
+                OutlinedButton(onClick = { val shuffled = list.shuffled(); onPlay(shuffled.first(), shuffled) }, modifier = Modifier.weight(1f)) { Icon(Icons.Filled.Shuffle, null); Text("Acak") }
+            }
+        }
         LazyColumn(contentPadding = PaddingValues(bottom = 12.dp)) { items(list, key = { it.index }) { track ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { TrackRow(track) { onPlay(track, list) } }
