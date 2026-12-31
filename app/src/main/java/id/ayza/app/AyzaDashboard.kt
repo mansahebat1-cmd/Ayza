@@ -96,7 +96,12 @@ internal fun AyzaDashboard(
         else -> tracks
     }
     val moods = listOf(
-        Triple("Galau Berat", "Dari yang paling sering kamu putar", listOf(15, 1, 16, 4, 18)),
+        Triple(
+            "Galau Berat",
+            "Dari yang paling sering kamu putar",
+            (historyTracks.map { it.index } + favoriteTracks.map { it.index } + listOf(15, 1, 16))
+                .distinct().take(5)
+        ),
         Triple("Senja", "Buat sore yang pelan", listOf(23, 25, 27, 30, 32, 12, 28)),
         Triple("Pulang", "Buat jalan pulang", listOf(0, 14, 25, 29, 5, 7))
     )
@@ -173,30 +178,38 @@ internal fun AyzaDashboard(
             }
         }
         item {
-            Row(
+            Column(
                 Modifier.fillMaxWidth().padding(bottom = 20.dp).clip(RoundedCornerShape(30.dp))
                     .background(DashGlass).border(1.dp, Color(0x52FFFFFF), RoundedCornerShape(30.dp))
-                    .clickable { recommended?.let { play(it, tracks) } }.padding(18.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .clickable { recommended?.let { play(it, tracks) } }.padding(18.dp)
             ) {
-                recommended?.let {
-                    AyzaArtwork(it.index, Modifier.size(112.dp).rotate(heroRotation)
-                        .border(2.dp, Color(0x99FFFFFF), CircleShape), circular = true)
-                }
-                Column(Modifier.weight(1f).padding(start = 16.dp)) {
-                    Text("✦ PILIHAN BUAT KAMU", color = Color(0xFFFFD166), fontSize = 12.sp,
-                        fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
-                    Text(recommended?.title ?: "Ayza", fontSize = 23.sp, lineHeight = 26.sp,
-                        fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 7.dp),
-                        maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(recommended?.artist ?: "", color = DashMuted, fontSize = 12.sp,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp, bottom = 11.dp))
-                    Text(
-                        "▶  Putar",
-                        modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(Color.White)
-                            .padding(horizontal = 18.dp, vertical = 10.dp),
-                        color = Color(0xFF111111), fontWeight = FontWeight.ExtraBold, fontSize = 12.sp
-                    )
+                Text(
+                    "✦ PILIHAN BUAT KAMU",
+                    color = Color(0xFFFFD166),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 2.sp,
+                    modifier = Modifier.padding(bottom = 12.dp)
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    recommended?.let {
+                        AyzaArtwork(it.index, Modifier.size(112.dp).rotate(heroRotation)
+                            .border(2.dp, Color(0x99FFFFFF), CircleShape), circular = true)
+                    }
+                    Column(Modifier.weight(1f).padding(start = 16.dp)) {
+                        Text(recommended?.title ?: "Ayza", fontSize = 23.sp, lineHeight = 26.sp,
+                            fontWeight = FontWeight.Black,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(recommended?.artist ?: "", color = DashMuted, fontSize = 12.sp,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 4.dp, bottom = 11.dp))
+                        Text(
+                            "▶  Putar",
+                            modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(Color.White)
+                                .padding(horizontal = 18.dp, vertical = 10.dp),
+                            color = Color(0xFF111111), fontWeight = FontWeight.ExtraBold, fontSize = 12.sp
+                        )
+                    }
                 }
             }
         }
@@ -242,7 +255,7 @@ internal fun AyzaDashboard(
             }
         }
         item {
-            Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.SpaceBetween,
+            Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 14.dp), horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically) {
                 Text("Playlist kamu", fontSize = 20.sp, fontWeight = FontWeight.Black)
                 TextButton(onClick = createCustomPlaylist) { Text("+ Buat", color = Color.White, fontWeight = FontWeight.ExtraBold) }
@@ -281,7 +294,7 @@ internal fun AyzaDashboard(
                 }
             }
         }
-        item { Text("Piringan favoritmu", fontSize = 20.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(bottom = 12.dp)) }
+        item { Text("Piringan favoritmu", fontSize = 20.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 14.dp, bottom = 14.dp)) }
         item {
             Row(Modifier.fillMaxWidth().padding(bottom = 20.dp).horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)) {
