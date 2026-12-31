@@ -6,6 +6,18 @@ import org.json.JSONObject
 
 data class AyzaTrack(val index: Int, val title: String, val artist: String, val file: String)
 
+data class AyzaSavedLyric(val trackIndex: Int, val text: String) {
+    fun encode(): String = trackIndex.toString() + "\u001F" + text
+
+    companion object {
+        fun decode(value: String): AyzaSavedLyric {
+            val separator = value.indexOf('\u001F')
+            if (separator < 0) return AyzaSavedLyric(-1, value)
+            return AyzaSavedLyric(value.substring(0, separator).toIntOrNull() ?: -1, value.substring(separator + 1))
+        }
+    }
+}
+
 object AyzaCatalog {
     @Volatile private var cached: List<AyzaTrack>? = null
     fun load(context: Context): List<AyzaTrack> {
