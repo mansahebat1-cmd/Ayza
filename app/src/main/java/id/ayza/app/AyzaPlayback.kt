@@ -19,6 +19,14 @@ object AyzaPlayback {
         if (action == Media3PlaybackService.PLAY) ContextCompat.startForegroundService(context, intent)
         else context.startService(intent)
     }
+    fun replaceQueue(context: Context, tracks: List<AyzaTrack>, selected: Int, position: Long, autoplay: Boolean) =
+        command(context, Media3PlaybackService.QUEUE) {
+            putExtra("playlist", AyzaCatalog.playlistJson(tracks))
+            putExtra("index", selected.coerceIn(0, (tracks.size - 1).coerceAtLeast(0)))
+            putExtra("position", position)
+            putExtra("autoplay", autoplay)
+            putExtra("rate", 1f)
+        }
     fun toggle(context: Context) = command(context, if (Media3PlaybackService.isPlaying) Media3PlaybackService.PAUSE else Media3PlaybackService.PLAY)
     fun next(context: Context) = command(context, Media3PlaybackService.NEXT)
     fun previous(context: Context) = command(context, Media3PlaybackService.PREVIOUS)
