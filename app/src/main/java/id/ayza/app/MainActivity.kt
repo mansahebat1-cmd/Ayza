@@ -1,0 +1,306 @@
+package id.ayza.app
+
+import android.content.Context
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.media3.common.Player
+import kotlinx.coroutines.delay
+
+private val AyzaBg = Color(0xFF08080B)
+private val AyzaPanel = Color(0xFF17171D)
+private val AyzaPink = Color(0xFFFF5DA2)
+private val AyzaMuted = Color(0xFF9A9AA5)
+
+class MainActivity : ComponentActivity() {
+    companion object {
+        @JvmStatic fun dispatchMediaAction(action: String) {}
+        @JvmStatic fun dispatchMediaSeek(positionSeconds: Double) {}
+        @JvmStatic fun dispatchNativePlaybackChanged(playing: Boolean, positionSeconds: Double) {}
+        @JvmStatic fun dispatchNativeTrackChanged(index: Int) {}
+    }
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.statusBarColor = android.graphics.Color.rgb(8, 8, 11)
+        window.navigationBarColor = android.graphics.Color.rgb(8, 8, 11)
+        setContent { AyzaApp(this) }
+    }
+}
+
+@Composable
+private fun AyzaApp(context: Context) {
+    val tracks = remember { AyzaCatalog.load(context) }
+    val prefs = remember { context.getSharedPreferences("ayza_native", Context.MODE_PRIVATE) }
+    var tab by remember { mutableStateOf("Beranda") }
+    var query by remember { mutableStateOf("") }
+    var current by remember { mutableIntStateOf(prefs.getInt("last_track", -1)) }
+    var playing by remember { mutableStateOf(Media3PlaybackService.isPlaying) }
+    var position by remember { mutableLongStateOf(0L) }
+    var duration by remember { mutableLongStateOf(0L) }
+    var playerOpen by remember { mutableStateOf(false) }
+    var shuffle by remember { mutableStateOf(false) }
+    var repeat by remember { mutableIntStateOf(Player.REPEAT_MODE_OFF) }
+    var speed by remember { mutableFloatStateOf(1f) }
+    var bass by remember { mutableIntStateOf(prefs.getInt("bass", 0)) }
+    val favorites = remember { mutableStateListOf<Int>().apply { addAll(prefs.getStringSet("favorites", emptySet()).orEmpty().mapNotNull { it.toIntOrNull() }) } }
+    val history = remember { mutableStateListOf<Int>() }
+    var playlists by remember { mutableStateOf(prefs.getStringSet("playlist_names", emptySet()).orEmpty().toList().sorted()) }
+    var createPlaylist by remember { mutableStateOf(false) }
+    var playlistName by remember { mutableStateOf("") }
+    var selectedPlaylist by remember { mutableStateOf<String?>(null) }
+    var note by remember { mutableStateOf("") }
+    var settings by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            playing = Media3PlaybackService.isPlaying
+            position = Media3PlaybackService.currentPositionMs
+            duration = Media3PlaybackService.currentDurationMs
+            val idx = Media3PlaybackService.currentIndex
+            if (idx >= 0 && idx != current) {
+                current = idx
+                prefs.edit().putInt("last_track", idx).apply()
+                history.remove(idx)
+                history.add(0, idx)
+            }
+            delay(300)
+        }
+    }
+
+    fun start(track: AyzaTrack, queue: List<AyzaTrack> = tracks) {
+        val list = queue.ifEmpty { tracks }
+        val index = list.indexOfFirst { it.index == track.index }.coerceAtLeast(0)
+        AyzaPlayback.play(context, list, index)
+        current = track.index
+        playerOpen = true
+        prefs.edit().putInt("last_track", track.index).apply()
+        history.remove(track.index)
+        history.add(0, track.index)
+    }
+
+    MaterialTheme(colorScheme = darkColorScheme(background = AyzaBg, surface = AyzaPanel, primary = Color.White, secondary = AyzaPink)) {
+        Surface(Modifier.fillMaxSize(), color = AyzaBg) {
+            AnimatedContent(playerOpen, transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(130)) }, label = "ayza") { full ->
+                if (full) {
+                    NativePlayer(
+                        track = tracks.firstOrNull { it.index == current }, playing = playing,
+                        position = position, duration = duration, favorite = current in favorites,
+                        onBack = { playerOpen = false }, onToggle = { AyzaPlayback.toggle(context) },
+                        onNext = { AyzaPlayback.next(context) }, onPrevious = { AyzaPlayback.previous(context) },
+                        onSeek = { AyzaPlayback.seek(context, it) },
+                        onFavorite = {
+                            if (current in favorites) favorites.remove(current) else favorites.add(current)
+                            prefs.edit().putStringSet("favorites", favorites.map { it.toString() }.toSet()).apply()
+                        },
+                        shuffle = shuffle, onShuffle = { shuffle = !shuffle; AyzaPlayback.shuffle(context, shuffle) },
+                        repeat = repeat, onRepeat = { repeat = (repeat + 1) % 3; AyzaPlayback.repeat(context, repeat) },
+                        speed = speed, onSpeed = { speed = when (speed) { 1f -> 1.25f; 1.25f -> 1.5f; 1.5f -> .75f; else -> 1f }; AyzaPlayback.speed(context, speed) },
+                        bass = bass, onBass = { bass = if (bass == 0) 80 else 0; prefs.edit().putInt("bass", bass).apply(); AyzaPlayback.bass(context, bass) },
+                        note = note, onNote = { note = it }
+                    )
+                } else {
+                    Column(Modifier.fillMaxSize()) {
+                        Box(Modifier.weight(1f)) {
+                            when (tab) {
+                                "Cari" -> SearchPage(query, { query = it }, tracks.filter { it.title.contains(query, true) || it.artist.contains(query, true) }, ::start)
+                                "Koleksi" -> CollectionPage(context, tracks, favorites.toList(), history.toList(), playlists, selectedPlaylist,
+                                    onCreate = { createPlaylist = true }, onSelectPlaylist = { selectedPlaylist = it }, onPlay = ::start)
+                                "Profil" -> ProfilePage(favorites.size, history.size, playlists.size) { settings = true }
+                                else -> HomePage(tracks, favorites.size, history.size, ::start) { tab = "Koleksi" }
+                            }
+                        }
+                        if (current >= 0) MiniPlayer(tracks.firstOrNull { it.index == current }, playing, { playerOpen = true }, { AyzaPlayback.toggle(context) })
+                        NavigationBar(containerColor = Color(0xFF101014)) {
+                            listOf("Beranda" to Icons.Filled.Home, "Cari" to Icons.Filled.Search, "Koleksi" to Icons.Filled.LibraryMusic, "Profil" to Icons.Filled.Person).forEach { item ->
+                                NavigationBarItem(selected = tab == item.first, onClick = { tab = item.first }, icon = { Icon(item.second, null) }, label = { Text(item.first) })
+                            }
+                        }
+                    }
+                }
+            }
+            if (createPlaylist) {
+                AlertDialog(onDismissRequest = { createPlaylist = false }, title = { Text("Playlist baru") },
+                    text = { OutlinedTextField(playlistName, { playlistName = it }, label = { Text("Nama playlist") }, singleLine = true) },
+                    confirmButton = { TextButton(onClick = {
+                        val name = playlistName.trim()
+                        if (name.isNotEmpty() && name !in playlists) {
+                            playlists = (playlists + name).sorted()
+                            prefs.edit().putStringSet("playlist_names", playlists.toSet()).putStringSet("playlist_" + name, emptySet()).apply()
+                        }
+                        playlistName = ""; createPlaylist = false
+                    }) { Text("Buat") } },
+                    dismissButton = { TextButton(onClick = { createPlaylist = false }) { Text("Batal") } })
+            }
+            if (settings) {
+                AlertDialog(onDismissRequest = { settings = false }, title = { Text("Pengaturan Ayza") },
+                    text = { Text("Pemutar Android Native · Media3 ExoPlayer\nBass Boost: " + bass + " Hz\nKecepatan: " + speed + "×") },
+                    confirmButton = { TextButton(onClick = { settings = false }) { Text("Tutup") } })
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomePage(tracks: List<AyzaTrack>, favoriteCount: Int, historyCount: Int, play: (AyzaTrack) -> Unit, collection: () -> Unit) {
+    LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
+        item { Text("Ayza", fontSize = 34.sp, fontWeight = FontWeight.Black); Text("Musik yang menemani harimu", color = AyzaMuted) }
+        item {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(Color(0xFF33223B), Color(0xFF15151D)))).clickable { tracks.firstOrNull()?.let(play) }.padding(20.dp)) {
+                Text("PILIHAN HARI INI", color = AyzaPink, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(tracks.firstOrNull()?.title ?: "Ayza", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 12.dp))
+                Text(tracks.firstOrNull()?.artist ?: "", color = AyzaMuted)
+                Text("PUTAR SEKARANG  ▶", modifier = Modifier.padding(top = 18.dp), fontWeight = FontWeight.Bold)
+            }
+        }
+        item { Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            Stat("Lagu", tracks.size.toString(), Modifier.weight(1f))
+            Stat("Favorit", favoriteCount.toString(), Modifier.weight(1f))
+            Stat("Riwayat", historyCount.toString(), Modifier.weight(1f))
+        } }
+        item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("Semua lagu", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            TextButton(onClick = collection) { Text("Koleksi") }
+        } }
+        items(tracks, key = { it.index }) { TrackRow(it) { play(it) } }
+    }
+}
+
+@Composable
+private fun SearchPage(query: String, onQuery: (String) -> Unit, results: List<AyzaTrack>, play: (AyzaTrack) -> Unit) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
+        Text("Cari musik", fontSize = 30.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 25.dp, bottom = 15.dp))
+        OutlinedTextField(query, onQuery, Modifier.fillMaxWidth(), placeholder = { Text("Judul atau penyanyi") }, leadingIcon = { Icon(Icons.Filled.Search, null) }, singleLine = true)
+        LazyColumn(contentPadding = PaddingValues(vertical = 12.dp)) { items(results, key = { it.index }) { TrackRow(it) { play(it) } } }
+    }
+}
+
+@Composable
+private fun CollectionPage(context: Context, tracks: List<AyzaTrack>, favorites: List<Int>, history: List<Int>, playlists: List<String>, selected: String?, onCreate: () -> Unit, onSelectPlaylist: (String?) -> Unit, onPlay: (AyzaTrack) -> Unit) {
+    val prefs = remember { context.getSharedPreferences("ayza_native", Context.MODE_PRIVATE) }
+    var mode by remember { mutableStateOf("Semua") }
+    val list = when {
+        selected != null -> prefs.getStringSet("playlist_" + selected, emptySet()).orEmpty().mapNotNull { id -> tracks.firstOrNull { it.index == id.toIntOrNull() } }
+        mode == "Favorit" -> tracks.filter { it.index in favorites }
+        mode == "Riwayat" -> history.mapNotNull { id -> tracks.firstOrNull { it.index == id } }
+        else -> tracks
+    }
+    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
+        Text("Koleksi", fontSize = 30.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 25.dp, bottom = 12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("Semua", "Favorit", "Riwayat").forEach { FilterChip(selected = mode == it && selected == null, onClick = { mode = it; onSelectPlaylist(null) }, label = { Text(it) }) }
+            FilterChip(selected = false, onClick = onCreate, label = { Text("+ Playlist") })
+        }
+        if (playlists.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            playlists.forEach { FilterChip(selected = selected == it, onClick = { onSelectPlaylist(it) }, label = { Text(it, maxLines = 1) }) }
+        }
+        LazyColumn(contentPadding = PaddingValues(bottom = 12.dp)) { items(list, key = { it.index }) { TrackRow(it) { onPlay(it) } } }
+    }
+}
+
+@Composable
+private fun ProfilePage(favorites: Int, history: Int, playlists: Int, settings: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
+        Text("Profil", fontSize = 32.sp, fontWeight = FontWeight.Black)
+        Box(Modifier.size(100.dp).clip(CircleShape).background(Brush.linearGradient(listOf(AyzaPink, Color(0xFF6148A8)))), contentAlignment = Alignment.Center) { Text("A", fontSize = 42.sp, fontWeight = FontWeight.Black) }
+        Text("Pendengar Ayza", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text("Koleksi musik dan aktivitas pemutaran", color = AyzaMuted)
+        Stat("Favorit", favorites.toString(), Modifier.fillMaxWidth())
+        Stat("Riwayat", history.toString(), Modifier.fillMaxWidth())
+        Stat("Playlist", playlists.toString(), Modifier.fillMaxWidth())
+        Button(onClick = settings) { Icon(Icons.Filled.Settings, null); Spacer(Modifier.width(7.dp)); Text("Pengaturan") }
+    }
+}
+
+@Composable
+private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, duration: Long, favorite: Boolean, onBack: () -> Unit, onToggle: () -> Unit, onNext: () -> Unit, onPrevious: () -> Unit, onSeek: (Long) -> Unit, onFavorite: () -> Unit, shuffle: Boolean, onShuffle: () -> Unit, repeat: Int, onRepeat: () -> Unit, speed: Float, onSpeed: () -> Unit, bass: Int, onBass: () -> Unit, note: String, onNote: (String) -> Unit) {
+    var slider by remember(position) { mutableFloatStateOf(if (duration > 0) position.toFloat() / duration else 0f) }
+    Column(Modifier.fillMaxSize().padding(horizontal = 22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 22.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            IconButton(onClick = onBack) { Icon(Icons.Filled.KeyboardArrowDown, "Tutup") }
+            Text("SEDANG DIPUTAR", color = AyzaMuted, fontSize = 11.sp, modifier = Modifier.align(Alignment.CenterVertically))
+            IconButton(onClick = onFavorite) { Icon(if (favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, "Favorit", tint = if (favorite) AyzaPink else Color.White) }
+        }
+        Box(Modifier.size(260.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFF47314B), Color(0xFF16161D)))), contentAlignment = Alignment.Center) {
+            Text("AYZA", fontSize = 38.sp, fontWeight = FontWeight.Black)
+        }
+        Text(track?.title ?: "Pilih lagu", fontSize = 23.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 22.dp))
+        Text(track?.artist ?: "", color = AyzaMuted)
+        Slider(value = slider.coerceIn(0f, 1f), onValueChange = { slider = it }, onValueChangeFinished = { onSeek((slider * duration).toLong()) }, modifier = Modifier.padding(top = 18.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(timeText(position), color = AyzaMuted); Text(timeText(duration), color = AyzaMuted) }
+        Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onPrevious) { Icon(Icons.Filled.SkipPrevious, "Sebelumnya", modifier = Modifier.size(34.dp)) }
+            FilledIconButton(onClick = onToggle, modifier = Modifier.size(70.dp), shape = CircleShape) { Icon(if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, "Putar/Jeda", modifier = Modifier.size(38.dp)) }
+            IconButton(onClick = onNext) { Icon(Icons.Filled.SkipNext, "Berikutnya", modifier = Modifier.size(34.dp)) }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+            TextButton(onClick = onShuffle) { Text(if (shuffle) "Acak aktif" else "Acak") }
+            TextButton(onClick = onRepeat) { Text(listOf("Ulang mati", "Ulang semua", "Ulang satu")[repeat]) }
+            TextButton(onClick = onSpeed) { Text(speed.toString() + "×") }
+            TextButton(onClick = onBass) { Text(if (bass == 0) "Bass" else bass.toString() + " Hz") }
+        }
+        OutlinedTextField(note, onNote, Modifier.fillMaxWidth().padding(top = 10.dp), label = { Text("Catatan lagu") }, minLines = 2)
+        Text("Lirik native masih dalam tahap pemindahan.", color = AyzaMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
+    }
+}
+
+@Composable
+private fun MiniPlayer(track: AyzaTrack?, playing: Boolean, open: () -> Unit, toggle: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).clip(RoundedCornerShape(18.dp)).background(AyzaPanel).clickable { open() }.padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(43.dp).clip(CircleShape).background(Color(0xFF433047)), contentAlignment = Alignment.Center) { Text("♪", fontSize = 22.sp) }
+        Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+            Text(track?.title ?: "Ayza", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(track?.artist ?: "", color = AyzaMuted, fontSize = 12.sp, maxLines = 1)
+        }
+        IconButton(onClick = toggle) { Icon(if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, "Putar/Jeda") }
+    }
+}
+
+@Composable
+private fun TrackRow(track: AyzaTrack, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).clickable(onClick = onClick).padding(vertical = 8.dp, horizontal = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(47.dp).clip(RoundedCornerShape(13.dp)).background(Brush.linearGradient(listOf(Color(0xFF53364D), Color(0xFF23232C)))), contentAlignment = Alignment.Center) { Text(track.title.take(1).uppercase(), fontWeight = FontWeight.Bold) }
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(track.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(track.artist, color = AyzaMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Icon(Icons.Filled.PlayArrow, null, tint = AyzaMuted)
+    }
+}
+
+@Composable
+private fun Stat(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier.clip(RoundedCornerShape(17.dp)).background(AyzaPanel).padding(13.dp)) {
+        Text(value, fontSize = 21.sp, fontWeight = FontWeight.Black)
+        Text(label, color = AyzaMuted, fontSize = 12.sp)
+    }
+}
+
+private fun timeText(ms: Long): String {
+    val seconds = (ms.coerceAtLeast(0) / 1000)
+    return (seconds / 60).toString() + ":" + (seconds % 60).toString().padStart(2, '0')
+}
