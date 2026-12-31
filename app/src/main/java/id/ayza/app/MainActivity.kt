@@ -99,6 +99,8 @@ private fun AyzaApp(context: Context) {
     var selectedPlaylist by remember { mutableStateOf<String?>(null) }
     var addTrackTarget by remember { mutableStateOf<AyzaTrack?>(null) }
     var deletePlaylistTarget by remember { mutableStateOf<String?>(null) }
+    var renamePlaylistTarget by remember { mutableStateOf<String?>(null) }
+    var renamePlaylistDraft by remember { mutableStateOf("") }
     var note by remember(current) { mutableStateOf(prefs.getString("note_" + current, "") ?: "") }
     val lyrics = remember(current) { AyzaLyrics.load(context, current) }
     var settings by remember { mutableStateOf(false) }
@@ -211,7 +213,7 @@ private fun AyzaApp(context: Context) {
                             when (tab) {
                                 "Cari" -> SearchPage(query, { query = it }, tracks.filter { it.title.contains(query, true) || it.artist.contains(query, true) || AyzaLyrics.load(context, it.index).contains(query, true) || songDetails.getOrNull(it.index)?.description?.contains(query, true) == true }, ::start)
                                 "Koleksi" -> CollectionPage(context, tracks, favorites.toList(), history.toList(), playlists, selectedPlaylist,
-                                    onCreate = { createPlaylist = true }, onSelectPlaylist = { selectedPlaylist = it }, onPlay = { track, queue -> start(track, queue) }, onAdd = { addTrackTarget = it }, onDelete = { deletePlaylistTarget = it }, onRemove = { track ->
+                                    onCreate = { createPlaylist = true }, onSelectPlaylist = { selectedPlaylist = it }, onPlay = { track, queue -> start(track, queue) }, onAdd = { addTrackTarget = it }, onDelete = { deletePlaylistTarget = it }, onRename = { renamePlaylistTarget = it; renamePlaylistDraft = it }, onRemove = { track ->
                                         selectedPlaylist?.let { name ->
                                             val key = "playlist_" + name
                                             val ids = prefs.getStringSet(key, emptySet()).orEmpty().toMutableSet()
@@ -283,6 +285,23 @@ private fun AyzaApp(context: Context) {
                         playlistName = ""; createPlaylist = false
                     }) { Text("Buat") } },
                     dismissButton = { TextButton(onClick = { createPlaylist = false }) { Text("Batal") } })
+            }
+            if (renamePlaylistTarget != null) {
+                val oldName = renamePlaylistTarget!!
+                AlertDialog(onDismissRequest = { renamePlaylistTarget = null }, title = { Text("Ubah nama playlist") },
+                    text = { OutlinedTextField(renamePlaylistDraft, { renamePlaylistDraft = it }, label = { Text("Nama playlist") }, singleLine = true) },
+                    confirmButton = { TextButton(onClick = {
+                        val newName = renamePlaylistDraft.trim()
+                        if (newName.isNotBlank() && newName != oldName && newName !in playlists) {
+                            val ids = prefs.getStringSet("playlist_" + oldName, emptySet()).orEmpty()
+                            prefs.edit().remove("playlist_" + oldName).putStringSet("playlist_" + newName, ids)
+                                .putStringSet("playlist_names", (playlists - oldName + newName).toSet()).apply()
+                            playlists = (playlists - oldName + newName).sorted()
+                            if (selectedPlaylist == oldName) selectedPlaylist = newName
+                        }
+                        renamePlaylistTarget = null
+                    }) { Text("Simpan") } },
+                    dismissButton = { TextButton(onClick = { renamePlaylistTarget = null }) { Text("Batal") } })
             }
             if (deletePlaylistTarget != null) {
                 val target = deletePlaylistTarget!!
@@ -556,7 +575,7 @@ private fun SearchPage(query: String, onQuery: (String) -> Unit, results: List<A
 }
 
 @Composable
-private fun CollectionPage(context: Context, tracks: List<AyzaTrack>, favorites: List<Int>, history: List<Int>, playlists: List<String>, selected: String?, onCreate: () -> Unit, onSelectPlaylist: (String?) -> Unit, onPlay: (AyzaTrack, List<AyzaTrack>) -> Unit, onAdd: (AyzaTrack) -> Unit, onDelete: (String) -> Unit, onRemove: (AyzaTrack) -> Unit) {
+private fun CollectionPage(context: Context, tracks: List<AyzaTrack>, favorites: List<Int>, history: List<Int>, playlists: List<String>, selected: String?, onCreate: () -> Unit, onSelectPlaylist: (String?) -> Unit, onPlay: (AyzaTrack, List<AyzaTrack>) -> Unit, onAdd: (AyzaTrack) -> Unit, onDelete: (String) -> Unit, onRename: (String) -> Unit, onRemove: (AyzaTrack) -> Unit) {
     val prefs = remember { context.getSharedPreferences("ayza_native", Context.MODE_PRIVATE) }
     var mode by remember { mutableStateOf("Semua") }
     val list = when {
@@ -576,6 +595,7 @@ private fun CollectionPage(context: Context, tracks: List<AyzaTrack>, favorites:
                 playlists.forEach { name ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         FilterChip(selected = selected == name, onClick = { onSelectPlaylist(name) }, label = { Text(name, maxLines = 1) })
+                        IconButton(onClick = { onRename(name) }, modifier = Modifier.size(30.dp)) { Icon(Icons.Filled.Edit, "Ubah nama playlist", tint = AyzaMuted, modifier = Modifier.size(16.dp)) }
                         IconButton(onClick = { onDelete(name) }, modifier = Modifier.size(30.dp)) { Icon(Icons.Filled.Close, "Hapus playlist", tint = AyzaMuted, modifier = Modifier.size(16.dp)) }
                     }
                 }
