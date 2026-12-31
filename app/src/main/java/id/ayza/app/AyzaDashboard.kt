@@ -51,7 +51,7 @@ internal fun AyzaDashboard(
     tracks: List<AyzaTrack>,
     favoriteTracks: List<AyzaTrack>,
     historyTracks: List<AyzaTrack>,
-    savedLyrics: List<String>,
+    savedLyrics: List<AyzaSavedLyric>,
     listenedSeconds: Int,
     completedTracks: Int,
     topTrackTitle: String,
@@ -339,10 +339,12 @@ internal fun AyzaDashboard(
         if (mode == "lirik") {
             if (savedLyrics.isEmpty()) item {
                 Text("Masih kosong.", color = DashMuted, modifier = Modifier.fillMaxWidth().padding(20.dp))
-            } else items(savedLyrics) { line ->
+            } else items(savedLyrics, key = { "${it.trackIndex}-${it.text}" }) { line ->
                 Column(Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(glassShape).background(DashGlass)
                     .border(1.dp, DashBorder, glassShape).padding(14.dp)) {
-                    Text("“$line”", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text("“${line.text}”", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text(tracks.firstOrNull { it.index == line.trackIndex }?.let { it.title + " • " + it.artist } ?: "Lagu tersimpan lama",
+                        color = DashMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
                 }
             }
         } else if (displayedTracks.isEmpty()) {
