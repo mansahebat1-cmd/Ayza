@@ -204,7 +204,11 @@ public class Media3PlaybackService extends MediaSessionService {
                 MediaMetadata.Builder metadataBuilder = new MediaMetadata.Builder()
                         .setTitle(row.optString("title", "Ayza"))
                         .setArtist(row.optString("artist", ""))
-                        .setAlbumTitle("Ayza");
+                        .setAlbumTitle("Ayza")
+                        .setDisplayTitle(row.optString("title", "Ayza"))
+                        .setSubtitle(row.optString("artist", ""))
+                        .setDescription("Diputar musik di Ayza")
+                        .setIsPlayable(true);
                 try (java.io.InputStream artworkStream = getAssets().open("artwork/" + row.optInt("index", i) + ".jpg")) {
                     java.io.ByteArrayOutputStream artworkBuffer = new java.io.ByteArrayOutputStream();
                     byte[] chunk = new byte[8192];
@@ -364,9 +368,11 @@ public class Media3PlaybackService extends MediaSessionService {
 
     private void createMediaNotificationChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "Pemutaran Ayza", NotificationManager.IMPORTANCE_DEFAULT);
+            NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "Kontrol musik Ayza", NotificationManager.IMPORTANCE_LOW);
             channel.setDescription("Kontrol pemutaran musik Ayza dan integrasi kontrol media sistem");
             channel.setShowBadge(false);
+            channel.enableVibration(false);
+            channel.setSound(null, null);
             channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
             NotificationManager manager = getSystemService(NotificationManager.class);
             if (manager != null) manager.createNotificationChannel(channel);
