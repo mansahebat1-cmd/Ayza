@@ -145,7 +145,9 @@ public class Media3PlaybackService extends MediaSessionService {
             if (PLAY_TRACK.equals(action)) {
                 loadPlaylist(intent.getStringExtra("playlist"),
                         intent.getIntExtra("index", 0),
-                        intent.getFloatExtra("rate", 1f), 0, true);
+                        intent.getFloatExtra("rate", 1f),
+                        Math.max(0, intent.getLongExtra("position", 0)),
+                        intent.getBooleanExtra("autoplay", true));
             } else if (PLAY.equals(action)) {
                 player.play();
                 if (crossfading) fadePlayer.play();
