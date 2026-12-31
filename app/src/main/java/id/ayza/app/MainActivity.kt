@@ -267,29 +267,107 @@ private fun AyzaApp(context: Context) {
 
 @Composable
 private fun HomePage(tracks: List<AyzaTrack>, favoriteCount: Int, historyCount: Int, play: (AyzaTrack) -> Unit, collection: () -> Unit) {
-    LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
-        item { Text("Ayza", fontSize = 34.sp, fontWeight = FontWeight.Black); Text("Musik yang menemani harimu", color = AyzaMuted) }
+    var now by remember { mutableStateOf(java.time.LocalDateTime.now()) }
+    var chip by remember { mutableStateOf("Semua") }
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = java.time.LocalDateTime.now()
+            delay(1000)
+        }
+    }
+    val greeting = when (now.hour) {
+        in 5..10 -> "Selamat pagi"
+        in 11..14 -> "Selamat siang"
+        in 15..18 -> "Selamat sore"
+        else -> "Selamat malam"
+    }
+    val recommended = tracks.getOrNull((now.dayOfYear + now.hour) % tracks.size.coerceAtLeast(1)) ?: tracks.firstOrNull()
+    val favorites = tracks.take(6)
+    LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
         item {
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(Color(0xFF33223B), Color(0xFF15151D)))).clickable { tracks.firstOrNull()?.let(play) }.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                tracks.firstOrNull()?.let { AyzaArtwork(it.index, Modifier.size(112.dp), circular = true) }
-                Column(Modifier.weight(1f).padding(start = 16.dp)) {
-                    Text("✦ PILIHAN BUAT KAMU", color = AyzaPink, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Text(tracks.firstOrNull()?.title ?: "Ayza", fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 12.dp))
-                    Text(tracks.firstOrNull()?.artist ?: "", color = AyzaMuted)
-                    Text("PUTAR SEKARANG  ▶", modifier = Modifier.padding(top = 18.dp), fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Ayza", fontSize = 34.sp, fontWeight = FontWeight.Black)
+                Row {
+                    IconButton(onClick = collection) { Icon(Icons.Filled.History, "Riwayat") }
+                    IconButton(onClick = { tracks.randomOrNull()?.let(play) }) { Icon(Icons.Filled.Shuffle, "Putar acak") }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(greeting, fontSize = 27.sp, fontWeight = FontWeight.Black)
+                    Text("Istirahat sebentar, temukan lagu yang pas.", color = AyzaMuted)
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(now.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss")), fontWeight = FontWeight.Bold)
+                    Text(now.format(java.time.format.DateTimeFormatter.ofPattern("EEE, d MMM", java.util.Locale("id"))), color = AyzaMuted, fontSize = 11.sp)
                 }
             }
         }
-        item { Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            Stat("Lagu", tracks.size.toString(), Modifier.weight(1f))
-            Stat("Favorit", favoriteCount.toString(), Modifier.weight(1f))
-            Stat("Riwayat", historyCount.toString(), Modifier.weight(1f))
-        } }
-        item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Semua lagu", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            TextButton(onClick = collection) { Text("Koleksi") }
-        } }
-        items(tracks, key = { it.index }) { TrackRow(it) { play(it) } }
+        item {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(Color(0xFF33223B), Color(0xFF15151D)))).clickable { recommended?.let(play) }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                recommended?.let { AyzaArtwork(it.index, Modifier.size(112.dp), circular = true) }
+                Column(Modifier.weight(1f).padding(start = 15.dp)) {
+                    Text("✦ PILIHAN BUAT KAMU", color = AyzaPink, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(recommended?.title ?: "Ayza", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 9.dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(recommended?.artist ?: "", color = AyzaMuted, fontSize = 12.sp, maxLines = 1)
+                    Text("▶  PUTAR SEKARANG", modifier = Modifier.padding(top = 12.dp), fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                }
+            }
+        }
+        item {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(AyzaPanel).clickable { recommended?.let(play) }.padding(15.dp)) {
+                Text("Lagi kangen siapa?", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Text("Ayza pilihkan lagu untuk menemani suasana.", color = AyzaMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                Stat("Lagu", tracks.size.toString(), Modifier.weight(1f))
+                Stat("Favorit", favoriteCount.toString(), Modifier.weight(1f))
+                Stat("Riwayat", historyCount.toString(), Modifier.weight(1f))
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Semua", "Favorit", "Baru diputar", "Baris lirik").forEach { name ->
+                    FilterChip(selected = chip == name, onClick = { chip = name; if (name == "Favorit" || name == "Baru diputar") collection() }, label = { Text(name, maxLines = 1) })
+                }
+            }
+        }
+        item { Text("Playlist kamu", fontSize = 20.sp, fontWeight = FontWeight.Black) }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf("Galau Berat", "Senja", "Pulang").forEachIndexed { index, name ->
+                    Column(Modifier.width(142.dp).clip(RoundedCornerShape(22.dp)).background(AyzaPanel).clickable { collection() }.padding(13.dp)) {
+                        Row {
+                            tracks.getOrNull(index)?.let { AyzaArtwork(it.index, Modifier.size(48.dp), circular = true) }
+                            tracks.getOrNull(index + 1)?.let { AyzaArtwork(it.index, Modifier.size(48.dp).offset(x = (-12).dp), circular = true) }
+                        }
+                        Text(name, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 9.dp))
+                        Text("Playlist otomatis", color = AyzaMuted, fontSize = 11.sp)
+                    }
+                }
+            }
+        }
+        item { Text("Piringan favoritmu", fontSize = 20.sp, fontWeight = FontWeight.Black) }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(13.dp)) {
+                favorites.forEach { track ->
+                    Column(Modifier.width(112.dp).clickable { play(track) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                        AyzaArtwork(track.index, Modifier.size(104.dp), circular = true)
+                        Text(track.title, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                        Text(track.artist, color = AyzaMuted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Semua lagu", fontSize = 20.sp, fontWeight = FontWeight.Black)
+                TextButton(onClick = collection) { Text("Koleksi") }
+            }
+        }
+        items(tracks, key = { it.index }) { track -> TrackRow(track) { play(track) } }
     }
 }
 
