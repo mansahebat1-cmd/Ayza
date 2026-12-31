@@ -4,6 +4,7 @@ on:
     branches: [main, native-migration]
     paths:
       - 'app/**'
+      - 'scripts/**'
       - 'build.gradle'
       - 'settings.gradle'
       - 'gradle.properties'
