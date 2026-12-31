@@ -597,7 +597,7 @@ private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, du
     var fullLyrics by remember(track?.index) { mutableStateOf(false) }
     val lyricLines = remember(lyrics) {
         lyrics.lineSequence().mapNotNull { line ->
-            val match = Regex("^\\\\[(\\\\d+):(\\\\d+(?:\\\\.\\\\d+)?)\\\\]\\\\s*(.*)$").find(line)
+            val match = Regex("^\\[(\\d+):(\\d+(?:\\.\\d+)?)\\]\\s*(.*)$").find(line)
             match?.let { (it.groupValues[1].toLongOrNull() ?: 0L) * 60_000L +
                 ((it.groupValues[2].toDoubleOrNull() ?: 0.0) * 1000).toLong() to it.groupValues[3] }
         }.toList()
