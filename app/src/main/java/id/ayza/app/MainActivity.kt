@@ -1130,7 +1130,7 @@ private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, du
                     }
                     Text(annotated, fontSize = if (highlighted) 18.sp else 14.sp,
                         fontWeight = if (highlighted) FontWeight.Bold else FontWeight.Normal,
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onSaveLyric(line) }.background(if (track != null && savedLyrics.any { it.trackIndex == track.index && it.text == line }) AyzaPink.copy(alpha = .16f) else Color.Transparent).padding(vertical = 10.dp, horizontal = 8.dp))
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onSaveLyric(line) }.background(if (track != null && track?.let { currentTrack -> savedLyrics.any { it.trackIndex == currentTrack.index && it.text == line } } == true) AyzaPink.copy(alpha = .16f) else Color.Transparent).padding(vertical = 10.dp, horizontal = 8.dp))
                 }
             }
             Text("Ketuk baris lirik untuk menyimpan atau menghapusnya dari koleksi.", color = AyzaMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
@@ -1160,7 +1160,7 @@ private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, du
                                 Text(line, color = if (index == activeLyric) Color.White else AyzaMuted,
                                     fontSize = if (index == activeLyric) 20.sp else 16.sp,
                                     fontWeight = if (index == activeLyric) FontWeight.Bold else FontWeight.Medium,
-                                    modifier = Modifier.fillMaxWidth().clickable { onSaveLyric(line) }.background(if (savedLyrics.any { it.trackIndex == track.index && it.text == line }) AyzaPink.copy(alpha = .16f) else Color.Transparent).padding(vertical = 13.dp, horizontal = 8.dp))
+                                    modifier = Modifier.fillMaxWidth().clickable { onSaveLyric(line) }.background(if (track?.let { currentTrack -> savedLyrics.any { it.trackIndex == currentTrack.index && it.text == line } } == true) AyzaPink.copy(alpha = .16f) else Color.Transparent).padding(vertical = 13.dp, horizontal = 8.dp))
                             }
                         }
                     }
