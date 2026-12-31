@@ -90,6 +90,7 @@ private fun AyzaApp(context: Context) {
     var speed by remember { mutableFloatStateOf(1f) }
     var bass by remember { mutableIntStateOf(prefs.getInt("bass", 0)) }
     val favorites = remember { mutableStateListOf<Int>().apply { addAll(prefs.getStringSet("favorites", emptySet()).orEmpty().mapNotNull { it.toIntOrNull() }) } }
+    val playCounts = remember { mutableStateMapOf<Int, Int>().apply { tracks.forEach { track -> val count = prefs.getInt("plays_" + track.index, 0); if (count > 0) put(track.index, count) } } }
     val history = remember { mutableStateListOf<Int>().apply {
         addAll(prefs.getString("history_order", "").orEmpty().split(",").mapNotNull { it.toIntOrNull() }.distinct())
     } }
@@ -174,6 +175,8 @@ private fun AyzaApp(context: Context) {
         activeQueue = list
         val index = list.indexOfFirst { it.index == track.index }.coerceAtLeast(0)
         AyzaPlayback.play(context, list, index)
+        playCounts[track.index] = (playCounts[track.index] ?: 0) + 1
+        prefs.edit().putInt("plays_" + track.index, playCounts[track.index] ?: 1).apply()
         current = track.index
         playerOpen = true
         prefs.edit().putInt("last_track", track.index).apply()
@@ -228,7 +231,9 @@ private fun AyzaApp(context: Context) {
                                     profileCoverIndex = (java.time.LocalDateTime.now().dayOfYear + java.time.LocalDateTime.now().hour) % tracks.size.coerceAtLeast(1)
                                     prefs.edit().remove("profile_photo").putInt("profile_cover", profileCoverIndex).apply()
                                 }) { settings = true }
-                                else -> HomePage(tracks, tracks.filter { it.index in favorites }, history.size, listenedSeconds, completedTracks, { track, queue -> start(track, queue) }) { tab = "Koleksi" }
+                                else -> HomePage(tracks, tracks.filter { it.index in favorites }, history.size, listenedSeconds, completedTracks,
+                                    tracks.firstOrNull { it.index == playCounts.maxByOrNull { entry -> entry.value }?.key }?.title ?: "-",
+                                    { track, queue -> start(track, queue) }) { tab = "Koleksi" }
                             }
                         }
                         if (current >= 0) MiniPlayer(tracks.firstOrNull { it.index == current }, playing, miniDiscMode, { miniDiscMode = !miniDiscMode }, { playerOpen = true }, { AyzaPlayback.toggle(context) })
@@ -446,7 +451,7 @@ private fun AyzaApp(context: Context) {
 }
 
 @Composable
-private fun HomePage(tracks: List<AyzaTrack>, favoriteTracks: List<AyzaTrack>, historyCount: Int, listenedSeconds: Int, completedTracks: Int, play: (AyzaTrack, List<AyzaTrack>) -> Unit, collection: () -> Unit) {
+private fun HomePage(tracks: List<AyzaTrack>, favoriteTracks: List<AyzaTrack>, historyCount: Int, listenedSeconds: Int, completedTracks: Int, topTrackTitle: String, play: (AyzaTrack, List<AyzaTrack>) -> Unit, collection: () -> Unit) {
     var now by remember { mutableStateOf(java.time.LocalDateTime.now()) }
     var chip by remember { mutableStateOf("Semua") }
     LaunchedEffect(Unit) {
@@ -510,7 +515,7 @@ private fun HomePage(tracks: List<AyzaTrack>, favoriteTracks: List<AyzaTrack>, h
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 Stat("Selesai", completedTracks.toString(), Modifier.weight(1f))
                 Stat("Menit dengar", (listenedSeconds / 60).toString(), Modifier.weight(1f))
-                Stat("Favorit", favoriteTracks.size.toString(), Modifier.weight(1f))
+                Stat("Teratas", topTrackTitle, Modifier.weight(1f))
             }
         }
         item {
