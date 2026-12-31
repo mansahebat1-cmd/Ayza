@@ -18,6 +18,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -238,14 +239,36 @@ private fun AyzaApp(context: Context) {
             }
             if (showQueue) {
                 AlertDialog(onDismissRequest = { showQueue = false }, title = { Text("Antrean pemutaran") },
-                    text = { LazyColumn(Modifier.heightIn(max = 420.dp)) {
-                        items(activeQueue, key = { it.index }) { track ->
-                            TextButton(onClick = { showQueue = false; start(track, activeQueue) }, modifier = Modifier.fillMaxWidth()) {
-                                Column(Modifier.fillMaxWidth()) {
+                    text = { LazyColumn(Modifier.heightIn(max = 440.dp)) {
+                        itemsIndexed(activeQueue, key = { _, track -> track.index }) { index, track ->
+                            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                                AyzaArtwork(track.index, Modifier.size(42.dp))
+                                Column(Modifier.weight(1f).padding(horizontal = 8.dp).clickable { showQueue = false; start(track, activeQueue) }) {
                                     Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                         fontWeight = if (track.index == current) FontWeight.Bold else FontWeight.Normal)
                                     Text(track.artist, color = AyzaMuted, fontSize = 12.sp)
                                 }
+                                IconButton(enabled = index > 0, onClick = {
+                                    val next = activeQueue.toMutableList().apply { add(index - 1, removeAt(index)) }
+                                    activeQueue = next
+                                    val selected = next.indexOfFirst { it.index == current }.coerceAtLeast(0)
+                                    AyzaPlayback.replaceQueue(context, next, selected, position, playing)
+                                }) { Icon(Icons.Filled.KeyboardArrowUp, "Naikkan") }
+                                IconButton(enabled = index < activeQueue.lastIndex, onClick = {
+                                    val next = activeQueue.toMutableList().apply { add(index + 1, removeAt(index)) }
+                                    activeQueue = next
+                                    val selected = next.indexOfFirst { it.index == current }.coerceAtLeast(0)
+                                    AyzaPlayback.replaceQueue(context, next, selected, position, playing)
+                                }) { Icon(Icons.Filled.KeyboardArrowDown, "Turunkan") }
+                                IconButton(onClick = {
+                                    val next = activeQueue.filterNot { it.index == track.index }
+                                    if (next.isNotEmpty()) {
+                                        activeQueue = next
+                                        val selected = next.indexOfFirst { it.index == current }
+                                        val keepPosition = selected >= 0
+                                        AyzaPlayback.replaceQueue(context, next, selected.coerceAtLeast(0), if (keepPosition) position else 0L, playing)
+                                    }
+                                }) { Icon(Icons.Filled.Close, "Hapus dari antrean", tint = AyzaMuted) }
                             }
                         }
                     } },
