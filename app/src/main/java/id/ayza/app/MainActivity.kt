@@ -18,6 +18,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -33,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -589,7 +591,20 @@ private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, du
             IconButton(onClick = onFavorite) { Icon(if (favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, "Favorit", tint = if (favorite) AyzaPink else Color.White) }
         }
         if (track != null) {
-            AyzaArtwork(track.index, Modifier.size(260.dp).rotate(if (playing) vinylRotation else 0f), circular = true)
+            var swipeDistance by remember(track.index) { mutableFloatStateOf(0f) }
+            Box(Modifier.size(260.dp).pointerInput(track.index) {
+                detectHorizontalDragGestures(
+                    onHorizontalDrag = { _, amount -> swipeDistance += amount },
+                    onDragEnd = {
+                        if (swipeDistance < -70f) onNext()
+                        else if (swipeDistance > 70f) onPrevious()
+                        swipeDistance = 0f
+                    },
+                    onDragCancel = { swipeDistance = 0f }
+                )
+            }) {
+                AyzaArtwork(track.index, Modifier.fillMaxSize().rotate(if (playing) vinylRotation else 0f), circular = true)
+            }
         } else {
             Box(Modifier.size(260.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFF47314B), Color(0xFF16161D)))), contentAlignment = Alignment.Center) {
                 Text("AYZA", fontSize = 38.sp, fontWeight = FontWeight.Black)
