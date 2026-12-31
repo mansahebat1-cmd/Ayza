@@ -62,7 +62,11 @@ internal fun AyzaDashboard(
     openCustomPlaylist: (String) -> Unit,
     openProfile: () -> Unit,
     openSettings: () -> Unit,
-    collectionMode: Boolean = false
+    collectionMode: Boolean = false,
+    openLyrics: () -> Unit = {},
+    openNotes: () -> Unit = {},
+    openStats: () -> Unit = {},
+    openTimer: () -> Unit = {}
 ) {
     var now by remember { mutableStateOf(LocalDateTime.now()) }
     var menuExpanded by remember { mutableStateOf(false) }
@@ -130,7 +134,11 @@ internal fun AyzaDashboard(
                         ) { Icon(Icons.Filled.Menu, "Menu", tint = Color.White) }
                         DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                             DropdownMenuItem(text = { Text("Profil") }, onClick = { menuExpanded = false; openProfile() })
-                            DropdownMenuItem(text = { Text("Koleksi") }, onClick = { menuExpanded = false; collection() })
+                            DropdownMenuItem(text = { Text("Playlist kamu") }, onClick = { menuExpanded = false; collection() })
+                            DropdownMenuItem(text = { Text("Baris lirik favorit") }, onClick = { menuExpanded = false; openLyrics() })
+                            DropdownMenuItem(text = { Text("Catatanmu") }, onClick = { menuExpanded = false; openNotes() })
+                            DropdownMenuItem(text = { Text("Statistik dengar") }, onClick = { menuExpanded = false; openStats() })
+                            DropdownMenuItem(text = { Text("Timer tidur") }, onClick = { menuExpanded = false; openTimer() })
                             DropdownMenuItem(text = { Text("Pengaturan") }, onClick = { menuExpanded = false; openSettings() })
                         }
                     }
