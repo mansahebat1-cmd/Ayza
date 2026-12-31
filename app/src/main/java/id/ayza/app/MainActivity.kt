@@ -270,11 +270,14 @@ private fun HomePage(tracks: List<AyzaTrack>, favoriteCount: Int, historyCount: 
     LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
         item { Text("Ayza", fontSize = 34.sp, fontWeight = FontWeight.Black); Text("Musik yang menemani harimu", color = AyzaMuted) }
         item {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(Color(0xFF33223B), Color(0xFF15151D)))).clickable { tracks.firstOrNull()?.let(play) }.padding(20.dp)) {
-                Text("PILIHAN HARI INI", color = AyzaPink, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text(tracks.firstOrNull()?.title ?: "Ayza", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 12.dp))
-                Text(tracks.firstOrNull()?.artist ?: "", color = AyzaMuted)
-                Text("PUTAR SEKARANG  ▶", modifier = Modifier.padding(top = 18.dp), fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(Color(0xFF33223B), Color(0xFF15151D)))).clickable { tracks.firstOrNull()?.let(play) }.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                tracks.firstOrNull()?.let { AyzaArtwork(it.index, Modifier.size(112.dp), circular = true) }
+                Column(Modifier.weight(1f).padding(start = 16.dp)) {
+                    Text("✦ PILIHAN BUAT KAMU", color = AyzaPink, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(tracks.firstOrNull()?.title ?: "Ayza", fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 12.dp))
+                    Text(tracks.firstOrNull()?.artist ?: "", color = AyzaMuted)
+                    Text("PUTAR SEKARANG  ▶", modifier = Modifier.padding(top = 18.dp), fontWeight = FontWeight.Bold)
+                }
             }
         }
         item { Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -350,8 +353,12 @@ private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, du
             Text("SEDANG DIPUTAR", color = AyzaMuted, fontSize = 11.sp, modifier = Modifier.align(Alignment.CenterVertically))
             IconButton(onClick = onFavorite) { Icon(if (favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, "Favorit", tint = if (favorite) AyzaPink else Color.White) }
         }
-        Box(Modifier.size(260.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFF47314B), Color(0xFF16161D)))), contentAlignment = Alignment.Center) {
-            Text("AYZA", fontSize = 38.sp, fontWeight = FontWeight.Black)
+        if (track != null) {
+            AyzaArtwork(track.index, Modifier.size(260.dp), circular = true)
+        } else {
+            Box(Modifier.size(260.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFF47314B), Color(0xFF16161D)))), contentAlignment = Alignment.Center) {
+                Text("AYZA", fontSize = 38.sp, fontWeight = FontWeight.Black)
+            }
         }
         Text(track?.title ?: "Pilih lagu", fontSize = 23.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 22.dp))
         Text(track?.artist ?: "", color = AyzaMuted)
@@ -419,7 +426,8 @@ private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, du
 @Composable
 private fun MiniPlayer(track: AyzaTrack?, playing: Boolean, open: () -> Unit, toggle: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).clip(RoundedCornerShape(18.dp)).background(AyzaPanel).clickable { open() }.padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(43.dp).clip(CircleShape).background(Color(0xFF433047)), contentAlignment = Alignment.Center) { Text("♪", fontSize = 22.sp) }
+        if (track != null) AyzaArtwork(track.index, Modifier.size(43.dp), circular = true)
+        else Box(Modifier.size(43.dp).clip(CircleShape).background(Color(0xFF433047)), contentAlignment = Alignment.Center) { Text("♪", fontSize = 22.sp) }
         Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
             Text(track?.title ?: "Ayza", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(track?.artist ?: "", color = AyzaMuted, fontSize = 12.sp, maxLines = 1)
@@ -431,7 +439,7 @@ private fun MiniPlayer(track: AyzaTrack?, playing: Boolean, open: () -> Unit, to
 @Composable
 private fun TrackRow(track: AyzaTrack, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).clickable(onClick = onClick).padding(vertical = 8.dp, horizontal = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(47.dp).clip(RoundedCornerShape(13.dp)).background(Brush.linearGradient(listOf(Color(0xFF53364D), Color(0xFF23232C)))), contentAlignment = Alignment.Center) { Text(track.title.take(1).uppercase(), fontWeight = FontWeight.Bold) }
+        AyzaArtwork(track.index, Modifier.size(47.dp))
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text(track.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(track.artist, color = AyzaMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
