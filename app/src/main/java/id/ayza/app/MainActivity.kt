@@ -105,6 +105,8 @@ private fun AyzaApp(context: Context) {
     var editProfile by remember { mutableStateOf(false) }
     var profileName by remember { mutableStateOf(prefs.getString("profile_name", "Pendengar Ayza") ?: "Pendengar Ayza") }
     var profilePhoto by remember { mutableStateOf(prefs.getString("profile_photo", "") ?: "") }
+    var profileCoverIndex by remember { mutableIntStateOf(prefs.getInt("profile_cover", 0)) }
+    var showProfileCoverPicker by remember { mutableStateOf(false) }
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
             try {
@@ -217,9 +219,13 @@ private fun AyzaApp(context: Context) {
                                             prefs.edit().putStringSet(key, ids).apply()
                                         }
                                     })
-                                "Profil" -> ProfilePage(profileName, profilePhoto, favorites.size, history.size, playlists.size, savedLyrics.toList(), {
+                                "Profil" -> ProfilePage(profileName, profilePhoto, profileCoverIndex, favorites.size, history.size, playlists.size, savedLyrics.toList(), {
                                     editProfile = true
-                                }, { photoPicker.launch("image/*") }) { settings = true }
+                                }, { photoPicker.launch("image/*") }, { showProfileCoverPicker = true }, {
+                                    profilePhoto = ""
+                                    profileCoverIndex = (java.time.LocalDateTime.now().dayOfYear + java.time.LocalDateTime.now().hour) % tracks.size.coerceAtLeast(1)
+                                    prefs.edit().remove("profile_photo").putInt("profile_cover", profileCoverIndex).apply()
+                                }) { settings = true }
                                 else -> HomePage(tracks, tracks.filter { it.index in favorites }, history.size, listenedSeconds, completedTracks, { track, queue -> start(track, queue) }) { tab = "Koleksi" }
                             }
                         }
@@ -231,6 +237,26 @@ private fun AyzaApp(context: Context) {
                         }
                     }
                 }
+            }
+            if (showProfileCoverPicker) {
+                AlertDialog(onDismissRequest = { showProfileCoverPicker = false }, title = { Text("Pilih sampul profil") },
+                    text = { LazyColumn(Modifier.heightIn(max = 460.dp)) {
+                        items(tracks, key = { it.index }) { track ->
+                            Row(Modifier.fillMaxWidth().clickable {
+                                profilePhoto = ""
+                                profileCoverIndex = track.index
+                                prefs.edit().remove("profile_photo").putInt("profile_cover", track.index).apply()
+                                showProfileCoverPicker = false
+                            }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                AyzaArtwork(track.index, Modifier.size(46.dp), circular = true)
+                                Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                                    Text(track.title, fontWeight = FontWeight.SemiBold)
+                                    Text(track.artist, color = AyzaMuted, fontSize = 12.sp)
+                                }
+                            }
+                        }
+                    } },
+                    confirmButton = { TextButton(onClick = { showProfileCoverPicker = false }) { Text("Tutup") } })
             }
             if (editProfile) {
                 var draftName by remember { mutableStateOf(profileName) }
@@ -574,22 +600,24 @@ private fun CollectionPage(context: Context, tracks: List<AyzaTrack>, favorites:
 }
 
 @Composable
-private fun ProfilePage(name: String, photoPath: String, favorites: Int, history: Int, playlists: Int, savedLyrics: List<String>, edit: () -> Unit, pickPhoto: () -> Unit, settings: () -> Unit) {
+private fun ProfilePage(name: String, photoPath: String, coverIndex: Int, favorites: Int, history: Int, playlists: Int, savedLyrics: List<String>, edit: () -> Unit, pickPhoto: () -> Unit, pickCover: () -> Unit, dailyCover: () -> Unit, settings: () -> Unit) {
     var creator by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
         Text("Profil", fontSize = 32.sp, fontWeight = FontWeight.Black)
         val photo = remember(photoPath) { if (photoPath.isNotBlank()) try { android.graphics.BitmapFactory.decodeFile(photoPath)?.asImageBitmap() } catch (_: Exception) { null } else null }
         Box(Modifier.size(100.dp).clip(CircleShape).background(Brush.linearGradient(listOf(AyzaPink, Color(0xFF6148A8)))), contentAlignment = Alignment.Center) {
             if (photo != null) Image(photo, contentDescription = "Foto profil", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            else Text(name.take(1).uppercase(), fontSize = 42.sp, fontWeight = FontWeight.Black)
+            else AyzaArtwork(coverIndex, Modifier.fillMaxSize(), circular = true)
         }
         Text(name, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Text("$favorites lagu favorit • $playlists playlist • ${savedLyrics.size} baris lirik", color = AyzaMuted)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = edit) { Icon(Icons.Filled.Edit, null); Spacer(Modifier.width(6.dp)); Text("Edit nama") }
             OutlinedButton(onClick = pickPhoto) { Icon(Icons.Filled.PhotoCamera, null); Spacer(Modifier.width(6.dp)); Text("Foto") }
+            OutlinedButton(onClick = pickCover) { Icon(Icons.Filled.Album, null); Spacer(Modifier.width(6.dp)); Text("Sampul") }
             Button(onClick = settings) { Icon(Icons.Filled.Settings, null); Spacer(Modifier.width(6.dp)); Text("Pengaturan") }
         }
+        TextButton(onClick = dailyCover) { Text("Gunakan sampul harian") }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Stat("Favorit", favorites.toString(), Modifier.weight(1f))
             Stat("Riwayat", history.toString(), Modifier.weight(1f))
