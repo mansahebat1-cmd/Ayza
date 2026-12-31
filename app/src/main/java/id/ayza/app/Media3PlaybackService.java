@@ -232,7 +232,10 @@ public class Media3PlaybackService extends MediaSessionService {
             player.setMediaItems(playlist, index, position);
             player.setShuffleModeEnabled(shuffle);
             player.setRepeatMode(repeat);
+            fadePlayer.setShuffleModeEnabled(shuffle);
+            fadePlayer.setRepeatMode(repeat);
             player.setPlaybackSpeed(safeRate);
+            fadePlayer.setPlaybackSpeed(safeRate);
             player.prepare();
             setBass(requestedBassFrequency);
             if (autoplay) player.play(); else player.pause();
