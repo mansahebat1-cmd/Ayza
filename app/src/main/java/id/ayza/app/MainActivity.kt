@@ -278,7 +278,8 @@ private fun AyzaApp(context: Context) {
                                         { createPlaylist = true }, { selectedPlaylist = it; tab = "Koleksi" },
                                         { tab = "Profil" }, { tab = "Pengaturan" }, collectionMode = true,
                                         openLyrics = { tab = "Profil" }, openNotes = { tab = "Profil" },
-                                        openStats = { showStatsDialog = true }, openTimer = { showSleepTimer = true })
+                                        openStats = { showStatsDialog = true }, openTimer = { showSleepTimer = true },
+                                        removeSavedLyric = { line -> savedLyrics.remove(line); prefs.edit().putStringSet("saved_lyrics", savedLyrics.map { it.encode() }.toSet()).apply() })
                                 }
                                 "Pengaturan" -> SettingsPage(
                                     onBack = { tab = "Beranda" },
@@ -317,7 +318,8 @@ private fun AyzaApp(context: Context) {
                                     { createPlaylist = true }, { selectedPlaylist = it; tab = "Koleksi" },
                                     { tab = "Profil" }, { tab = "Pengaturan" },
                                     openLyrics = { tab = "Profil" }, openNotes = { tab = "Profil" },
-                                    openStats = { showStatsDialog = true }, openTimer = { showSleepTimer = true })
+                                    openStats = { showStatsDialog = true }, openTimer = { showSleepTimer = true },
+                                    removeSavedLyric = { line -> savedLyrics.remove(line); prefs.edit().putStringSet("saved_lyrics", savedLyrics.map { it.encode() }.toSet()).apply() })
                             }
                         }
                         if (current >= 0) MiniPlayer(tracks.firstOrNull { it.index == current }, playing, miniDiscMode, { miniDiscMode = !miniDiscMode }, { playerOpen = true }, ::togglePlayback)
@@ -959,7 +961,8 @@ private fun ProfilePage(
         item { Text("Baris lirik tersimpan", fontSize = 19.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp)) }
         if (savedLyrics.isEmpty()) item { Text("Belum ada baris lirik yang disimpan.", color = AyzaMuted) }
         else items(savedLyrics.take(8), key = { "profile-lyric-${it.trackIndex}-${it.text}" }) { line ->
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(AyzaPanel).padding(12.dp)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(AyzaPanel)
+                .clickable { catalogTracks.firstOrNull { it.index == line.trackIndex }?.let { playTrack(it) } }.padding(12.dp)) {
                 Text("“${line.text}”", fontWeight = FontWeight.Medium)
                 Text(catalogTracks.firstOrNull { it.index == line.trackIndex }?.title ?: "Lagu tersimpan lama",
                     color = AyzaMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
