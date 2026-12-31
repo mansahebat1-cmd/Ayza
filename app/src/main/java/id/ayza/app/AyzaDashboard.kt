@@ -61,7 +61,8 @@ internal fun AyzaDashboard(
     createCustomPlaylist: () -> Unit,
     openCustomPlaylist: (String) -> Unit,
     openProfile: () -> Unit,
-    openSettings: () -> Unit
+    openSettings: () -> Unit,
+    collectionMode: Boolean = false
 ) {
     var now by remember { mutableStateOf(LocalDateTime.now()) }
     var menuExpanded by remember { mutableStateOf(false) }
@@ -93,7 +94,7 @@ internal fun AyzaDashboard(
         "favorit" -> favoriteTracks
         "terakhir" -> historyTracks
         "lirik" -> emptyList()
-        else -> tracks
+        else -> if (collectionMode) (historyTracks + favoriteTracks).distinctBy { it.index } else tracks
     }
     val moods = listOf(
         Triple(
@@ -235,6 +236,13 @@ internal fun AyzaDashboard(
                 DashStat(topTrackTitle, "Paling sering", Modifier.weight(1f))
             }
         }
+        if (collectionMode) item {
+            Column(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+                Text("Koleksi Kamu", fontSize = 30.sp, fontWeight = FontWeight.Black)
+                Text("Yang kamu putar, favoritkan, dan simpan liriknya.", color = DashMuted, fontSize = 13.sp,
+                    modifier = Modifier.padding(top = 5.dp))
+            }
+        }
         item {
             Row(
                 Modifier.fillMaxWidth().padding(bottom = 18.dp).horizontalScroll(rememberScrollState()),
@@ -315,7 +323,7 @@ internal fun AyzaDashboard(
                     "favorit" -> "Lagu favorit"
                     "terakhir" -> "Baru diputar"
                     "lirik" -> "Baris lirik favoritmu"
-                    else -> "Semua lagu"
+                    else -> if (collectionMode) "Semua koleksimu" else "Semua lagu"
                 }, fontSize = 20.sp, fontWeight = FontWeight.Black)
                 if (mode != "semua") TextButton(onClick = { mode = "semua" }) { Text("Semua", color = Color.White) }
             }
