@@ -178,7 +178,7 @@ private fun AyzaApp(context: Context) {
                     Column(Modifier.fillMaxSize()) {
                         Box(Modifier.weight(1f)) {
                             when (tab) {
-                                "Cari" -> SearchPage(query, { query = it }, tracks.filter { it.title.contains(query, true) || it.artist.contains(query, true) }, ::start)
+                                "Cari" -> SearchPage(query, { query = it }, tracks.filter { it.title.contains(query, true) || it.artist.contains(query, true) || AyzaLyrics.load(context, it.index).contains(query, true) || songDetails.getOrNull(it.index)?.description?.contains(query, true) == true }, ::start)
                                 "Koleksi" -> CollectionPage(context, tracks, favorites.toList(), history.toList(), playlists, selectedPlaylist,
                                     onCreate = { createPlaylist = true }, onSelectPlaylist = { selectedPlaylist = it }, onPlay = { track, queue -> start(track, queue) }, onAdd = { addTrackTarget = it })
                                 "Profil" -> ProfilePage(profileName, profilePhoto, favorites.size, history.size, playlists.size, savedLyrics.toList(), {
