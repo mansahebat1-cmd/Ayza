@@ -5,12 +5,14 @@ import android.content.Intent
 import androidx.core.content.ContextCompat
 
 object AyzaPlayback {
-    fun play(context: Context, tracks: List<AyzaTrack>, selected: Int) {
+    fun play(context: Context, tracks: List<AyzaTrack>, selected: Int, position: Long = 0L, autoplay: Boolean = true) {
         if (tracks.isEmpty()) return
         val intent = Intent(context, Media3PlaybackService::class.java)
             .setAction(Media3PlaybackService.PLAY_TRACK)
             .putExtra("playlist", AyzaCatalog.playlistJson(tracks))
             .putExtra("index", selected.coerceIn(0, tracks.lastIndex))
+            .putExtra("position", position.coerceAtLeast(0L))
+            .putExtra("autoplay", autoplay)
             .putExtra("rate", 1f)
         ContextCompat.startForegroundService(context, intent)
     }
