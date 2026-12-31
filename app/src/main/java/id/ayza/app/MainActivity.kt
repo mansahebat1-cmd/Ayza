@@ -409,6 +409,8 @@ private fun HomePage(tracks: List<AyzaTrack>, favoriteCount: Int, historyCount: 
         else -> "Selamat malam"
     }
     val recommended = tracks.getOrNull((now.dayOfYear + now.hour) % tracks.size.coerceAtLeast(1)) ?: tracks.firstOrNull()
+    val clockTransition = rememberInfiniteTransition(label = "clock-vinyl")
+    val clockRotation by clockTransition.animateFloat(0f, 360f, infiniteRepeatable(tween(60_000, easing = LinearEasing)), label = "clock-rotation")
     val favorites = tracks.take(6)
     LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
         item {
@@ -425,6 +427,7 @@ private fun HomePage(tracks: List<AyzaTrack>, favoriteCount: Int, historyCount: 
                     Text("Istirahat sebentar, temukan lagu yang pas.", color = AyzaMuted)
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    recommended?.let { AyzaArtwork(it.index, Modifier.size(58.dp).rotate(clockRotation), circular = true) }
                     Text(now.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss")), fontWeight = FontWeight.Bold)
                     Text(now.format(java.time.format.DateTimeFormatter.ofPattern("EEE, d MMM", java.util.Locale("id"))), color = AyzaMuted, fontSize = 11.sp)
                 }
@@ -606,6 +609,8 @@ private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, du
     val vinylTransition = rememberInfiniteTransition(label = "vinyl-spin")
     val vinylRotation by vinylTransition.animateFloat(0f, 360f,
         infiniteRepeatable(tween(16_000, easing = LinearEasing)), label = "vinyl-rotation")
+    val visualizerPhase by vinylTransition.animateFloat(0f, 6.28f,
+        infiniteRepeatable(tween(1_100, easing = LinearEasing)), label = "visualizer-phase")
     Column(Modifier.fillMaxSize().padding(horizontal = 22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 22.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             IconButton(onClick = onBack) { Icon(Icons.Filled.KeyboardArrowDown, "Tutup") }
@@ -632,6 +637,12 @@ private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, du
         } else {
             Box(Modifier.size(260.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFF47314B), Color(0xFF16161D)))), contentAlignment = Alignment.Center) {
                 Text("AYZA", fontSize = 38.sp, fontWeight = FontWeight.Black)
+            }
+        }
+        Row(Modifier.fillMaxWidth().height(30.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            repeat(17) { index ->
+                val height = if (playing) (5f + kotlin.math.abs(kotlin.math.sin((visualizerPhase + index * .58f).toDouble())).toFloat() * 22f).dp else 4.dp
+                Box(Modifier.padding(horizontal = 2.dp).width(3.dp).height(height).clip(RoundedCornerShape(4.dp)).background(if (playing) AyzaPink else AyzaMuted))
             }
         }
         Text(track?.title ?: "Pilih lagu", fontSize = 23.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 22.dp))
