@@ -16,9 +16,11 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 
 @Composable
-fun AyzaArtwork(context: Context, index: Int, modifier: Modifier = Modifier, circular: Boolean = false) {
+fun AyzaArtwork(index: Int, modifier: Modifier = Modifier, circular: Boolean = false) {
+    val context = LocalContext.current
     val bitmap = remember(index) {
         try {
             context.assets.open("artwork/$index.jpg").use { BitmapFactory.decodeStream(it) }
