@@ -1,8 +1,0 @@
-{
-  "appId": "id.ayza.app",
-  "appName": "Ayza",
-  "webDir": "www",
-  "server": {
-    "androidScheme": "https"
-  }
-}

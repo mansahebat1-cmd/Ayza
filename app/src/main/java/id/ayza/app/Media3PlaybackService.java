@@ -12,6 +12,8 @@ import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 
 import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
@@ -21,7 +23,8 @@ import androidx.media3.common.Player;
 import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
-import androidx.media3.session.DefaultMediaNotificationProvider;
+import androidx.core.app.NotificationCompat;
+import androidx.media3.session.MediaStyleNotificationHelper;
 import androidx.media3.session.MediaSession;
 import androidx.media3.session.MediaSessionService;
 
@@ -83,10 +86,6 @@ public class Media3PlaybackService extends MediaSessionService {
         createMediaNotificationChannel();
         DefaultDataSource.Factory dataSourceFactory = new DefaultDataSource.Factory(getApplicationContext());
         DefaultMediaSourceFactory mediaSourceFactory = new DefaultMediaSourceFactory(dataSourceFactory);
-        setMediaNotificationProvider(new DefaultMediaNotificationProvider.Builder(this)
-                .setChannelId(CHANNEL_ID)
-                .setNotificationId(NOTIFICATION_ID)
-                .build());
         AudioAttributes audioAttributes = new AudioAttributes.Builder()
                 .setUsage(C.USAGE_MEDIA)
                 .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
@@ -135,6 +134,53 @@ public class Media3PlaybackService extends MediaSessionService {
     }
 
     @Override
+    public void onUpdateNotification(MediaSession mediaSession, boolean startInForegroundRequired) {
+        if (player == null || player.getCurrentMediaItem() == null) {
+            NotificationManager manager = getSystemService(NotificationManager.class);
+            if (manager != null) manager.cancel(NOTIFICATION_ID);
+            stopForeground(false);
+            return;
+        }
+        MediaItem current = player.getCurrentMediaItem();
+        MediaMetadata metadata = current == null ? new MediaMetadata.Builder().setTitle("Ayza").build() : current.mediaMetadata;
+        String title = metadata.title == null ? "Ayza" : metadata.title.toString();
+        String artist = metadata.artist == null ? "" : metadata.artist.toString();
+        PendingIntent openApp = mediaSession.getSessionActivity();
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.ic_media_play)
+                .setContentTitle(title)
+                .setContentText(artist)
+                .setContentIntent(openApp)
+                .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setOnlyAlertOnce(true)
+                .setOngoing(player.isPlaying())
+                .setShowWhen(false);
+        byte[] artwork = metadata.artworkData;
+        if (artwork != null && artwork.length > 0) {
+            Bitmap bitmap = BitmapFactory.decodeByteArray(artwork, 0, artwork.length);
+            if (bitmap != null) builder.setLargeIcon(bitmap);
+        }
+        builder.addAction(new NotificationCompat.Action.Builder(android.R.drawable.ic_media_previous, "Sebelumnya", serviceAction(PREVIOUS, 4204)).build());
+        builder.addAction(new NotificationCompat.Action.Builder(player.isPlaying() ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play,
+                player.isPlaying() ? "Jeda" : "Putar", serviceAction(player.isPlaying() ? PAUSE : PLAY, 4205)).build());
+        builder.addAction(new NotificationCompat.Action.Builder(android.R.drawable.ic_media_next, "Berikutnya", serviceAction(NEXT, 4206)).build());
+        builder.setStyle(new MediaStyleNotificationHelper.MediaStyle(mediaSession).setShowActionsInCompactView(new int[]{0, 1, 2}));
+        Notification notification = builder.build();
+        if (startInForegroundRequired || player.isPlaying()) {
+            if (Build.VERSION.SDK_INT >= 29) {
+                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+            } else {
+                startForeground(NOTIFICATION_ID, notification);
+            }
+        } else {
+            stopForeground(false);
+            NotificationManager manager = getSystemService(NotificationManager.class);
+            if (manager != null) manager.notify(NOTIFICATION_ID, notification);
+        }
+    }
+
+    @Override
     public MediaSession onGetSession(MediaSession.ControllerInfo controllerInfo) {
         return session;
     }
@@ -145,7 +191,9 @@ public class Media3PlaybackService extends MediaSessionService {
             if (PLAY_TRACK.equals(action)) {
                 loadPlaylist(intent.getStringExtra("playlist"),
                         intent.getIntExtra("index", 0),
-                        intent.getFloatExtra("rate", 1f), 0, true);
+                        intent.getFloatExtra("rate", 1f),
+                        Math.max(0, intent.getLongExtra("position", 0)),
+                        intent.getBooleanExtra("autoplay", true));
             } else if (PLAY.equals(action)) {
                 player.play();
                 if (crossfading) fadePlayer.play();
@@ -164,7 +212,7 @@ public class Media3PlaybackService extends MediaSessionService {
             } else if (ARTWORK.equals(action)) {
                 setArtwork(intent.getStringExtra("url"));
             } else if (QUEUE.equals(action)) {
-                loadPlaylist(intent.getStringExtra("playlist"), 0,
+                loadPlaylist(intent.getStringExtra("playlist"), intent.getIntExtra("index", 0),
                         intent.getFloatExtra("rate", 1f),
                         Math.max(0, intent.getLongExtra("position", 0)),
                         intent.getBooleanExtra("autoplay", player.getPlayWhenReady()));
@@ -199,10 +247,25 @@ public class Media3PlaybackService extends MediaSessionService {
             for (int i = 0; i < array.length(); i++) {
                 JSONObject row = array.getJSONObject(i);
                 Uri uri = Uri.parse("asset:///audio/" + Uri.encode(row.getString("file"), "/"));
-                MediaMetadata metadata = new MediaMetadata.Builder()
+                MediaMetadata.Builder metadataBuilder = new MediaMetadata.Builder()
                         .setTitle(row.optString("title", "Ayza"))
                         .setArtist(row.optString("artist", ""))
-                        .setAlbumTitle("Ayza").build();
+                        .setAlbumTitle("Ayza")
+                        .setDisplayTitle(row.optString("title", "Ayza"))
+                        .setSubtitle(row.optString("artist", ""))
+                        .setDescription("Diputar musik di Ayza")
+                        .setIsPlayable(true);
+                try (java.io.InputStream artworkStream = getAssets().open("artwork/" + row.optInt("index", i) + ".jpg")) {
+                    java.io.ByteArrayOutputStream artworkBuffer = new java.io.ByteArrayOutputStream();
+                    byte[] chunk = new byte[8192];
+                    int read;
+                    while ((read = artworkStream.read(chunk)) != -1) artworkBuffer.write(chunk, 0, read);
+                    byte[] artworkBytes = artworkBuffer.toByteArray();
+                    if (artworkBytes.length > 1000) {
+                        metadataBuilder.setArtworkData(artworkBytes, MediaMetadata.PICTURE_TYPE_FRONT_COVER);
+                    }
+                } catch (Exception ignored) { }
+                MediaMetadata metadata = metadataBuilder.build();
                 items.add(new MediaItem.Builder().setMediaId(String.valueOf(row.optInt("index", i)))
                         .setUri(uri).setMediaMetadata(metadata).build());
             }
@@ -216,14 +279,15 @@ public class Media3PlaybackService extends MediaSessionService {
             int index = Math.max(0, Math.min(selected, items.size() - 1));
             float safeRate = Math.max(.5f, Math.min(2f, rate));
             player.setVolume(1f);
-            player.setShuffleModeEnabled(false);
-            fadePlayer.setShuffleModeEnabled(false);
             boolean shuffle = player.getShuffleModeEnabled();
             int repeat = player.getRepeatMode();
             player.setMediaItems(playlist, index, position);
             player.setShuffleModeEnabled(shuffle);
             player.setRepeatMode(repeat);
+            fadePlayer.setShuffleModeEnabled(shuffle);
+            fadePlayer.setRepeatMode(repeat);
             player.setPlaybackSpeed(safeRate);
+            fadePlayer.setPlaybackSpeed(safeRate);
             player.prepare();
             setBass(requestedBassFrequency);
             if (autoplay) player.play(); else player.pause();
@@ -350,9 +414,11 @@ public class Media3PlaybackService extends MediaSessionService {
 
     private void createMediaNotificationChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "Pemutaran Ayza", NotificationManager.IMPORTANCE_DEFAULT);
+            NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "Kontrol musik Ayza", NotificationManager.IMPORTANCE_LOW);
             channel.setDescription("Kontrol pemutaran musik Ayza dan integrasi kontrol media sistem");
             channel.setShowBadge(false);
+            channel.enableVibration(false);
+            channel.setSound(null, null);
             channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
             NotificationManager manager = getSystemService(NotificationManager.class);
             if (manager != null) manager.createNotificationChannel(channel);
