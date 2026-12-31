@@ -276,13 +276,27 @@ private fun AyzaApp(context: Context) {
                                         { createPlaylist = true }, { selectedPlaylist = it; tab = "Koleksi" },
                                         { tab = "Profil" }, { settings = true }, collectionMode = true)
                                 }
-                                "Profil" -> ProfilePage(profileName, profilePhoto, profileCoverIndex, favorites.size, history.size, playlists.size, savedLyrics.toList(), {
-                                    editProfile = true
-                                }, { photoPicker.launch("image/*") }, { showProfileCoverPicker = true }, {
-                                    profilePhoto = ""
-                                    profileCoverIndex = (java.time.LocalDateTime.now().dayOfYear + java.time.LocalDateTime.now().hour) % tracks.size.coerceAtLeast(1)
-                                    prefs.edit().remove("profile_photo").putInt("profile_cover", profileCoverIndex).apply()
-                                }) { settings = true }
+                                "Profil" -> ProfilePage(
+                                    name = profileName,
+                                    photoPath = profilePhoto,
+                                    coverIndex = profileCoverIndex,
+                                    favoriteTracks = tracks.filter { it.index in favorites },
+                                    historyTracks = history.mapNotNull { id -> tracks.firstOrNull { it.index == id } },
+                                    playlistNames = playlists,
+                                    savedLyrics = savedLyrics.toList(),
+                                    notes = tracks.mapNotNull { track -> prefs.getString("note_" + track.index, null)?.takeIf { it.isNotBlank() }?.let { track to it } },
+                                    edit = { editProfile = true },
+                                    pickPhoto = { photoPicker.launch("image/*") },
+                                    pickCover = { showProfileCoverPicker = true },
+                                    dailyCover = {
+                                        profilePhoto = ""
+                                        profileCoverIndex = (java.time.LocalDateTime.now().dayOfYear + java.time.LocalDateTime.now().hour) % tracks.size.coerceAtLeast(1)
+                                        prefs.edit().remove("profile_photo").putInt("profile_cover", profileCoverIndex).apply()
+                                    },
+                                    settings = { settings = true },
+                                    playTrack = { track -> start(track, tracks) },
+                                    openPlaylist = { name -> selectedPlaylist = name; tab = "Koleksi" }
+                                )
                                 else -> AyzaDashboard(tracks, tracks.filter { it.index in favorites }, history.mapNotNull { id -> tracks.firstOrNull { it.index == id } }, savedLyrics.toList(), listenedSeconds, completedTracks,
                                     tracks.firstOrNull { it.index == playCounts.maxByOrNull { entry -> entry.value }?.key }?.title ?: "-",
                                     playlists, { track, queue -> start(track, queue) }, { tab = "Koleksi" },
@@ -732,36 +746,101 @@ private fun CollectionPage(context: Context, tracks: List<AyzaTrack>, favorites:
 }
 
 @Composable
-private fun ProfilePage(name: String, photoPath: String, coverIndex: Int, favorites: Int, history: Int, playlists: Int, savedLyrics: List<String>, edit: () -> Unit, pickPhoto: () -> Unit, pickCover: () -> Unit, dailyCover: () -> Unit, settings: () -> Unit) {
+private fun ProfilePage(
+    name: String,
+    photoPath: String,
+    coverIndex: Int,
+    favoriteTracks: List<AyzaTrack>,
+    historyTracks: List<AyzaTrack>,
+    playlistNames: List<String>,
+    savedLyrics: List<String>,
+    notes: List<Pair<AyzaTrack, String>>,
+    edit: () -> Unit,
+    pickPhoto: () -> Unit,
+    pickCover: () -> Unit,
+    dailyCover: () -> Unit,
+    settings: () -> Unit,
+    playTrack: (AyzaTrack) -> Unit,
+    openPlaylist: (String) -> Unit
+) {
     var creator by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
-        Text("Profil", fontSize = 32.sp, fontWeight = FontWeight.Black)
-        val photo = remember(photoPath) { if (photoPath.isNotBlank()) try { android.graphics.BitmapFactory.decodeFile(photoPath)?.asImageBitmap() } catch (_: Exception) { null } else null }
-        Box(Modifier.size(100.dp).clip(CircleShape).background(Brush.linearGradient(listOf(AyzaPink, Color(0xFF6148A8)))), contentAlignment = Alignment.Center) {
-            if (photo != null) Image(photo, contentDescription = "Foto profil", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            else AyzaArtwork(coverIndex, Modifier.fillMaxSize(), circular = true)
+    val photo = remember(photoPath) {
+        if (photoPath.isNotBlank()) try { android.graphics.BitmapFactory.decodeFile(photoPath)?.asImageBitmap() } catch (_: Exception) { null } else null
+    }
+    LazyColumn(
+        Modifier.fillMaxSize().padding(horizontal = 22.dp),
+        contentPadding = PaddingValues(top = 22.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item {
+            Text("Profil", fontSize = 32.sp, fontWeight = FontWeight.Black)
+            Box(
+                Modifier.size(104.dp).clip(CircleShape)
+                    .background(Brush.linearGradient(listOf(AyzaPink, Color(0xFF6148A8)))),
+                contentAlignment = Alignment.Center
+            ) {
+                if (photo != null) Image(photo, contentDescription = "Foto profil", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                else AyzaArtwork(coverIndex, Modifier.fillMaxSize(), circular = true)
+            }
+            Text(name, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text(
+                "${favoriteTracks.size} lagu favorit • ${playlistNames.size} playlist • ${savedLyrics.size} baris lirik",
+                color = AyzaMuted
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                OutlinedButton(onClick = edit, modifier = Modifier.weight(1f)) { Icon(Icons.Filled.Edit, null); Spacer(Modifier.width(4.dp)); Text("Nama") }
+                OutlinedButton(onClick = pickPhoto, modifier = Modifier.weight(1f)) { Icon(Icons.Filled.PhotoCamera, null); Spacer(Modifier.width(4.dp)); Text("Foto") }
+                OutlinedButton(onClick = pickCover, modifier = Modifier.weight(1f)) { Icon(Icons.Filled.Album, null); Spacer(Modifier.width(4.dp)); Text("Sampul") }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Stat("Favorit", favoriteTracks.size.toString(), Modifier.weight(1f))
+                Stat("Riwayat", historyTracks.size.toString(), Modifier.weight(1f))
+                Stat("Playlist", playlistNames.size.toString(), Modifier.weight(1f))
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = dailyCover, modifier = Modifier.weight(1f)) { Text("Sampul harian") }
+                Button(onClick = settings, modifier = Modifier.weight(1f)) { Icon(Icons.Filled.Settings, null); Spacer(Modifier.width(5.dp)); Text("Pengaturan") }
+            }
         }
-        Text(name, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        Text("$favorites lagu favorit • $playlists playlist • ${savedLyrics.size} baris lirik", color = AyzaMuted)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = edit) { Icon(Icons.Filled.Edit, null); Spacer(Modifier.width(6.dp)); Text("Edit nama") }
-            OutlinedButton(onClick = pickPhoto) { Icon(Icons.Filled.PhotoCamera, null); Spacer(Modifier.width(6.dp)); Text("Foto") }
-            OutlinedButton(onClick = pickCover) { Icon(Icons.Filled.Album, null); Spacer(Modifier.width(6.dp)); Text("Sampul") }
-            Button(onClick = settings) { Icon(Icons.Filled.Settings, null); Spacer(Modifier.width(6.dp)); Text("Pengaturan") }
+        item { Text("Lagu favorit", fontSize = 19.sp, fontWeight = FontWeight.Black) }
+        if (favoriteTracks.isEmpty()) item { Text("Belum ada lagu favorit.", color = AyzaMuted) }
+        else items(favoriteTracks.take(5), key = { "profile-fav-${it.index}" }) { track -> TrackRow(track) { playTrack(track) } }
+        item { Text("Baru diputar", fontSize = 19.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp)) }
+        if (historyTracks.isEmpty()) item { Text("Riwayat masih kosong.", color = AyzaMuted) }
+        else items(historyTracks.take(5), key = { "profile-history-${it.index}" }) { track -> TrackRow(track) { playTrack(track) } }
+        item { Text("Playlist kamu", fontSize = 19.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp)) }
+        if (playlistNames.isEmpty()) item { Text("Belum ada playlist.", color = AyzaMuted) }
+        else items(playlistNames, key = { "profile-playlist-$it" }) { playlist ->
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(AyzaPanel)
+                    .clickable { openPlaylist(playlist) }.padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Filled.QueueMusic, null, tint = AyzaPink)
+                Text(playlist, modifier = Modifier.weight(1f).padding(start = 10.dp), fontWeight = FontWeight.SemiBold)
+                Icon(Icons.Filled.ChevronRight, null, tint = AyzaMuted)
+            }
         }
-        TextButton(onClick = dailyCover) { Text("Gunakan sampul harian") }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Stat("Favorit", favorites.toString(), Modifier.weight(1f))
-            Stat("Riwayat", history.toString(), Modifier.weight(1f))
-            Stat("Playlist", playlists.toString(), Modifier.weight(1f))
-        }
-        Text("Baris lirik tersimpan", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-        if (savedLyrics.isEmpty()) Text("Belum ada baris lirik yang disimpan.", color = AyzaMuted)
-        else savedLyrics.take(8).forEach { line ->
+        item { Text("Baris lirik tersimpan", fontSize = 19.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp)) }
+        if (savedLyrics.isEmpty()) item { Text("Belum ada baris lirik yang disimpan.", color = AyzaMuted) }
+        else items(savedLyrics.take(8), key = { "profile-lyric-$it" }) { line ->
             Text("“$line”", modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(AyzaPanel).padding(12.dp), fontWeight = FontWeight.Medium)
         }
-        OutlinedButton(onClick = { creator = true }, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Filled.Info, null); Spacer(Modifier.width(8.dp)); Text("Tentang pembuat Ayza")
+        item { Text("Catatan lagu", fontSize = 19.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp)) }
+        if (notes.isEmpty()) item { Text("Belum ada catatan lagu.", color = AyzaMuted) }
+        else items(notes.take(8), key = { "profile-note-${it.first.index}" }) { (track, note) ->
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(AyzaPanel)
+                    .clickable { playTrack(track) }.padding(13.dp)
+            ) {
+                Text(note, fontWeight = FontWeight.Medium)
+                Text(track.title, color = AyzaMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
+            }
+        }
+        item {
+            OutlinedButton(onClick = { creator = true }, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Filled.Info, null); Spacer(Modifier.width(8.dp)); Text("Tentang pembuat Ayza")
+            }
         }
     }
     if (creator) {
