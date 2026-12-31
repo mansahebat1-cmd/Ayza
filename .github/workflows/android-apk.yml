@@ -1,7 +1,7 @@
 name: Build Ayza Native APK
 on:
   push:
-    branches: [native-migration]
+    branches: [main, native-migration]
     paths:
       - 'app/**'
       - 'build.gradle'
@@ -23,6 +23,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Fetch and bundle offline lyrics from native catalog
+        run: python3 scripts/fetch_lyrics.py
       - name: Build native Android APK
         run: gradle --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4
