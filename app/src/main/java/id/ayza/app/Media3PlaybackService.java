@@ -12,6 +12,8 @@ import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 
 import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
@@ -21,7 +23,8 @@ import androidx.media3.common.Player;
 import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
-import androidx.media3.session.DefaultMediaNotificationProvider;
+import androidx.core.app.NotificationCompat;
+import androidx.media3.session.MediaStyleNotificationHelper;
 import androidx.media3.session.MediaSession;
 import androidx.media3.session.MediaSessionService;
 
@@ -83,10 +86,6 @@ public class Media3PlaybackService extends MediaSessionService {
         createMediaNotificationChannel();
         DefaultDataSource.Factory dataSourceFactory = new DefaultDataSource.Factory(getApplicationContext());
         DefaultMediaSourceFactory mediaSourceFactory = new DefaultMediaSourceFactory(dataSourceFactory);
-        setMediaNotificationProvider(new DefaultMediaNotificationProvider.Builder(this)
-                .setChannelId(CHANNEL_ID)
-                .setNotificationId(NOTIFICATION_ID)
-                .build());
         AudioAttributes audioAttributes = new AudioAttributes.Builder()
                 .setUsage(C.USAGE_MEDIA)
                 .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
@@ -132,6 +131,53 @@ public class Media3PlaybackService extends MediaSessionService {
             }
         };
         player.addListener(activeListener);
+    }
+
+    @Override
+    public void onUpdateNotification(MediaSession mediaSession, boolean startInForegroundRequired) {
+        if (player == null || player.getCurrentMediaItem() == null) {
+            NotificationManager manager = getSystemService(NotificationManager.class);
+            if (manager != null) manager.cancel(NOTIFICATION_ID);
+            stopForeground(false);
+            return;
+        }
+        MediaItem current = player.getCurrentMediaItem();
+        MediaMetadata metadata = current == null ? new MediaMetadata.Builder().setTitle("Ayza").build() : current.mediaMetadata;
+        String title = metadata.title == null ? "Ayza" : metadata.title.toString();
+        String artist = metadata.artist == null ? "" : metadata.artist.toString();
+        PendingIntent openApp = mediaSession.getSessionActivity();
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.ic_media_play)
+                .setContentTitle(title)
+                .setContentText(artist)
+                .setContentIntent(openApp)
+                .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setOnlyAlertOnce(true)
+                .setOngoing(player.isPlaying())
+                .setShowWhen(false);
+        byte[] artwork = metadata.artworkData;
+        if (artwork != null && artwork.length > 0) {
+            Bitmap bitmap = BitmapFactory.decodeByteArray(artwork, 0, artwork.length);
+            if (bitmap != null) builder.setLargeIcon(bitmap);
+        }
+        builder.addAction(new NotificationCompat.Action.Builder(android.R.drawable.ic_media_previous, "Sebelumnya", serviceAction(PREVIOUS, 4204)).build());
+        builder.addAction(new NotificationCompat.Action.Builder(player.isPlaying() ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play,
+                player.isPlaying() ? "Jeda" : "Putar", serviceAction(player.isPlaying() ? PAUSE : PLAY, 4205)).build());
+        builder.addAction(new NotificationCompat.Action.Builder(android.R.drawable.ic_media_next, "Berikutnya", serviceAction(NEXT, 4206)).build());
+        builder.setStyle(new MediaStyleNotificationHelper.MediaStyle(mediaSession).setShowActionsInCompactView(new int[]{0, 1, 2}));
+        Notification notification = builder.build();
+        if (startInForegroundRequired || player.isPlaying()) {
+            if (Build.VERSION.SDK_INT >= 29) {
+                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+            } else {
+                startForeground(NOTIFICATION_ID, notification);
+            }
+        } else {
+            stopForeground(false);
+            NotificationManager manager = getSystemService(NotificationManager.class);
+            if (manager != null) manager.notify(NOTIFICATION_ID, notification);
+        }
     }
 
     @Override
