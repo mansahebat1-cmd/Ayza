@@ -1074,7 +1074,26 @@ private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, du
         }
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("LIRIK", color = AyzaPink, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            TextButton(onClick = { fullLyrics = true }) { Text("Layar penuh") }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = {
+                    val normalized = lyricLines.map { it.second.lowercase().replace(Regex("[^a-z0-9 ]"), "").trim() }
+                    val counts = normalized.filter { it.length > 8 }.groupingBy { it }.eachCount()
+                    val candidates = lyricLines.indices.filter { index ->
+                        val key = normalized[index]
+                        key.length > 8 && (counts[key] ?: 0) >= 2 && lyricLines[index].first >= 20_000L
+                    }
+                    val target = if (candidates.isEmpty()) {
+                        if (duration > 0L) duration * 42L / 100L else return@TextButton
+                    } else {
+                        val first = lyricLines[candidates.first()].first
+                        if (position < first - 3_000L) first
+                        else candidates.firstOrNull { lyricLines[it].first > position + 8_000L }?.let { lyricLines[it].first } ?: first
+                    }
+                    onSeek(target)
+                    if (!playing) onToggle()
+                }) { Text("⏭ Reff") }
+                TextButton(onClick = { fullLyrics = true }) { Text("Layar penuh") }
+            }
         }
         val lyricListState = rememberLazyListState()
         LaunchedEffect(activeLyric, lyricLines.size) {
