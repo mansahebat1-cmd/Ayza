@@ -256,16 +256,57 @@ private fun AyzaApp(context: Context) {
                             }
                         }
                         if (current >= 0) MiniPlayer(tracks.firstOrNull { it.index == current }, playing, miniDiscMode, { miniDiscMode = !miniDiscMode }, { playerOpen = true }, ::togglePlayback)
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 7.dp).clip(RoundedCornerShape(99.dp))
-                            .background(Brush.linearGradient(listOf(Color(0xFF242429), Color(0xFF0C0C0F))))
-                            .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(99.dp)).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                            listOf("Beranda" to Icons.Filled.Home, "Cari" to Icons.Filled.Search, "Koleksi" to Icons.Filled.LibraryMusic, "Profil" to Icons.Filled.Person).forEach { item ->
-                                val selected = tab == item.first
-                                Column(Modifier.weight(1f).clip(RoundedCornerShape(99.dp)).background(if (selected) Color(0x22FFFFFF) else Color.Transparent)
-                                    .border(if (selected) 1.dp else 0.dp, if (selected) Color(0x99FFFFFF) else Color.Transparent, RoundedCornerShape(99.dp))
-                                    .clickable { tab = item.first }.padding(vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Icon(item.second, null, tint = Color.White.copy(alpha = if (selected) 1f else .68f), modifier = Modifier.size(24.dp))
-                                    Text(item.first, color = Color.White.copy(alpha = if (selected) 1f else .68f), fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                        val navItems = listOf(
+                            "Beranda" to Icons.Filled.Home,
+                            "Cari" to Icons.Filled.Search,
+                            "Koleksi" to Icons.Filled.LibraryMusic
+                        )
+                        val selectedIndex = when (tab) {
+                            "Cari" -> 1
+                            "Koleksi" -> 2
+                            else -> 0
+                        }
+                        BoxWithConstraints(
+                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 7.dp)
+                                .clip(RoundedCornerShape(99.dp))
+                                .background(Brush.linearGradient(listOf(Color(0xFF242429), Color(0xFF0C0C0F))))
+                                .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(99.dp))
+                                .padding(8.dp)
+                        ) {
+                            val itemWidth = maxWidth / 3
+                            val indicatorX by androidx.compose.animation.core.animateDpAsState(
+                                targetValue = itemWidth * selectedIndex,
+                                animationSpec = tween(420, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                                label = "ayza-nav-indicator"
+                            )
+                            Box(
+                                Modifier.offset(x = indicatorX).width(itemWidth).height(48.dp)
+                                    .clip(RoundedCornerShape(99.dp))
+                                    .background(Color.White.copy(alpha = .055f))
+                                    .border(1.dp, Color.White.copy(alpha = .65f), RoundedCornerShape(99.dp))
+                            )
+                            Row(Modifier.fillMaxWidth()) {
+                                navItems.forEach { item ->
+                                    val selected = tab == item.first
+                                    Column(
+                                        Modifier.weight(1f).clip(RoundedCornerShape(99.dp))
+                                            .clickable { tab = item.first }
+                                            .padding(vertical = 7.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    ) {
+                                        Icon(
+                                            item.second, null,
+                                            tint = Color.White.copy(alpha = if (selected) 1f else .58f),
+                                            modifier = Modifier.size(25.dp)
+                                        )
+                                        Text(
+                                            if (item.first == "Koleksi") "Koleksi Kamu" else item.first,
+                                            color = Color.White.copy(alpha = if (selected) 1f else .68f),
+                                            fontSize = 10.sp,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                            maxLines = 1
+                                        )
+                                    }
                                 }
                             }
                         }
