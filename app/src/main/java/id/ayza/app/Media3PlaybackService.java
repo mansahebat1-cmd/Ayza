@@ -199,10 +199,17 @@ public class Media3PlaybackService extends MediaSessionService {
             for (int i = 0; i < array.length(); i++) {
                 JSONObject row = array.getJSONObject(i);
                 Uri uri = Uri.parse("asset:///audio/" + Uri.encode(row.getString("file"), "/"));
-                MediaMetadata metadata = new MediaMetadata.Builder()
+                MediaMetadata.Builder metadataBuilder = new MediaMetadata.Builder()
                         .setTitle(row.optString("title", "Ayza"))
                         .setArtist(row.optString("artist", ""))
-                        .setAlbumTitle("Ayza").build();
+                        .setAlbumTitle("Ayza");
+                try (java.io.InputStream artworkStream = getAssets().open("artwork/" + row.optInt("index", i) + ".jpg")) {
+                    byte[] artworkBytes = artworkStream.readAllBytes();
+                    if (artworkBytes.length > 1000) {
+                        metadataBuilder.setArtworkData(artworkBytes, MediaMetadata.PICTURE_TYPE_FRONT_COVER);
+                    }
+                } catch (Exception ignored) { }
+                MediaMetadata metadata = metadataBuilder.build();
                 items.add(new MediaItem.Builder().setMediaId(String.valueOf(row.optInt("index", i)))
                         .setUri(uri).setMediaMetadata(metadata).build());
             }
