@@ -142,6 +142,9 @@ private fun AyzaApp(context: Context) {
             position = Media3PlaybackService.currentPositionMs
             duration = Media3PlaybackService.currentDurationMs
             val idx = Media3PlaybackService.currentIndex
+            if (idx >= 0 && position > 0 && position / 1000L != previousPosition / 1000L) {
+                prefs.edit().putLong("last_position", position).apply()
+            }
             if (playing && idx >= 0 && idx == previousIndex && position >= previousPosition && position - previousPosition < 1500L) {
                 accumulated += position - previousPosition
                 if (accumulated >= 1000L) {
@@ -185,6 +188,15 @@ private fun AyzaApp(context: Context) {
         prefs.edit().putString("history_order", history.joinToString(",")).apply()
     }
 
+    fun togglePlayback() {
+        if (Media3PlaybackService.currentIndex < 0 && current >= 0) {
+            val index = tracks.indexOfFirst { it.index == current }.coerceAtLeast(0)
+            AyzaPlayback.play(context, tracks, index, prefs.getLong("last_position", 0L), true)
+        } else {
+            AyzaPlayback.toggle(context)
+        }
+    }
+
     MaterialTheme(colorScheme = darkColorScheme(background = AyzaBg, surface = AyzaPanel, primary = Color.White, secondary = AyzaPink)) {
         Surface(Modifier.fillMaxSize(), color = AyzaBg) {
             AnimatedContent(playerOpen, transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(130)) }, label = "ayza") { full ->
@@ -192,7 +204,7 @@ private fun AyzaApp(context: Context) {
                     NativePlayer(
                         track = tracks.firstOrNull { it.index == current }, playing = playing,
                         position = position, duration = duration, favorite = current in favorites,
-                        onBack = { playerOpen = false }, onToggle = { AyzaPlayback.toggle(context) },
+                        onBack = { playerOpen = false }, onToggle = ::togglePlayback,
                         onNext = { AyzaPlayback.next(context) }, onPrevious = { AyzaPlayback.previous(context) },
                         onSeek = { AyzaPlayback.seek(context, it) },
                         onFavorite = {
@@ -236,7 +248,7 @@ private fun AyzaApp(context: Context) {
                                     { track, queue -> start(track, queue) }) { tab = "Koleksi" }
                             }
                         }
-                        if (current >= 0) MiniPlayer(tracks.firstOrNull { it.index == current }, playing, miniDiscMode, { miniDiscMode = !miniDiscMode }, { playerOpen = true }, { AyzaPlayback.toggle(context) })
+                        if (current >= 0) MiniPlayer(tracks.firstOrNull { it.index == current }, playing, miniDiscMode, { miniDiscMode = !miniDiscMode }, { playerOpen = true }, ::togglePlayback)
                         NavigationBar(containerColor = Color(0xFF101014)) {
                             listOf("Beranda" to Icons.Filled.Home, "Cari" to Icons.Filled.Search, "Koleksi" to Icons.Filled.LibraryMusic, "Profil" to Icons.Filled.Person).forEach { item ->
                                 NavigationBarItem(selected = tab == item.first, onClick = { tab = item.first }, icon = { Icon(item.second, null) }, label = { Text(item.first) })
