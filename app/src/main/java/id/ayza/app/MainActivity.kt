@@ -888,7 +888,7 @@ private fun MiniPlayer(track: AyzaTrack?, playing: Boolean, discMode: Boolean, t
     }
 }
 @Composable
-private fun TrackRow(track: AyzaTrack, onClick: () -> Unit) {
+internal fun TrackRow(track: AyzaTrack, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).clickable(onClick = onClick).padding(vertical = 8.dp, horizontal = 3.dp), verticalAlignment = Alignment.CenterVertically) {
         AyzaArtwork(track.index, Modifier.size(47.dp))
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
