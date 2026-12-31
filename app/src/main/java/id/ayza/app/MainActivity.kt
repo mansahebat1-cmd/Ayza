@@ -1157,7 +1157,7 @@ private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, du
                                 Text(line, color = if (index == activeLyric) Color.White else AyzaMuted,
                                     fontSize = if (index == activeLyric) 20.sp else 16.sp,
                                     fontWeight = if (index == activeLyric) FontWeight.Bold else FontWeight.Medium,
-                                    modifier = Modifier.fillMaxWidth().clickable { onSaveLyric(line) }.background(if (line in savedLyrics) AyzaPink.copy(alpha = .16f) else Color.Transparent).padding(vertical = 13.dp, horizontal = 8.dp))
+                                    modifier = Modifier.fillMaxWidth().clickable { onSaveLyric(line) }.background(if (savedLyrics.any { it.trackIndex == track.index && it.text == line }) AyzaPink.copy(alpha = .16f) else Color.Transparent).padding(vertical = 13.dp, horizontal = 8.dp))
                             }
                         }
                     }
