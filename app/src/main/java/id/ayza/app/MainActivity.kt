@@ -73,6 +73,7 @@ private fun AyzaApp(context: Context) {
     var createPlaylist by remember { mutableStateOf(false) }
     var playlistName by remember { mutableStateOf("") }
     var selectedPlaylist by remember { mutableStateOf<String?>(null) }
+    var addTrackTarget by remember { mutableStateOf<AyzaTrack?>(null) }
     var note by remember(current) { mutableStateOf(prefs.getString("note_" + current, "") ?: "") }
     val lyrics = remember(current) { AyzaLyrics.load(context, current) }
     var settings by remember { mutableStateOf(false) }
@@ -130,7 +131,7 @@ private fun AyzaApp(context: Context) {
                             when (tab) {
                                 "Cari" -> SearchPage(query, { query = it }, tracks.filter { it.title.contains(query, true) || it.artist.contains(query, true) }, ::start)
                                 "Koleksi" -> CollectionPage(context, tracks, favorites.toList(), history.toList(), playlists, selectedPlaylist,
-                                    onCreate = { createPlaylist = true }, onSelectPlaylist = { selectedPlaylist = it }, onPlay = ::start)
+                                    onCreate = { createPlaylist = true }, onSelectPlaylist = { selectedPlaylist = it }, onPlay = { track, queue -> start(track, queue) }, onAdd = { addTrackTarget = it })
                                 "Profil" -> ProfilePage(favorites.size, history.size, playlists.size) { settings = true }
                                 else -> HomePage(tracks, favorites.size, history.size, ::start) { tab = "Koleksi" }
                             }
@@ -156,6 +157,17 @@ private fun AyzaApp(context: Context) {
                         playlistName = ""; createPlaylist = false
                     }) { Text("Buat") } },
                     dismissButton = { TextButton(onClick = { createPlaylist = false }) { Text("Batal") } })
+            }
+            if (addTrackTarget != null) {
+                AlertDialog(onDismissRequest = { addTrackTarget = null }, title = { Text("Tambahkan ke playlist") },
+                    text = { Column { if (playlists.isEmpty()) Text("Buat playlist terlebih dahulu.") else playlists.forEach { name -> TextButton(onClick = {
+                        val key = "playlist_" + name
+                        val ids = prefs.getStringSet(key, emptySet()).orEmpty().toMutableSet()
+                        ids.add(addTrackTarget!!.index.toString())
+                        prefs.edit().putStringSet(key, ids).apply()
+                        addTrackTarget = null
+                    }) { Text(name) } } } },
+                    confirmButton = { TextButton(onClick = { addTrackTarget = null }) { Text("Tutup") } })
             }
             if (settings) {
                 AlertDialog(onDismissRequest = { settings = false }, title = { Text("Pengaturan Ayza") },
@@ -201,7 +213,7 @@ private fun SearchPage(query: String, onQuery: (String) -> Unit, results: List<A
 }
 
 @Composable
-private fun CollectionPage(context: Context, tracks: List<AyzaTrack>, favorites: List<Int>, history: List<Int>, playlists: List<String>, selected: String?, onCreate: () -> Unit, onSelectPlaylist: (String?) -> Unit, onPlay: (AyzaTrack) -> Unit) {
+private fun CollectionPage(context: Context, tracks: List<AyzaTrack>, favorites: List<Int>, history: List<Int>, playlists: List<String>, selected: String?, onCreate: () -> Unit, onSelectPlaylist: (String?) -> Unit, onPlay: (AyzaTrack, List<AyzaTrack>) -> Unit, onAdd: (AyzaTrack) -> Unit) {
     val prefs = remember { context.getSharedPreferences("ayza_native", Context.MODE_PRIVATE) }
     var mode by remember { mutableStateOf("Semua") }
     val list = when {
@@ -219,7 +231,12 @@ private fun CollectionPage(context: Context, tracks: List<AyzaTrack>, favorites:
         if (playlists.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             playlists.forEach { FilterChip(selected = selected == it, onClick = { onSelectPlaylist(it) }, label = { Text(it, maxLines = 1) }) }
         }
-        LazyColumn(contentPadding = PaddingValues(bottom = 12.dp)) { items(list, key = { it.index }) { TrackRow(it) { onPlay(it) } } }
+        LazyColumn(contentPadding = PaddingValues(bottom = 12.dp)) { items(list, key = { it.index }) { track ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { TrackRow(track) { onPlay(track, list) } }
+                IconButton(onClick = { onAdd(track) }) { Icon(Icons.Filled.Add, "Tambahkan ke playlist") }
+            }
+        } }
     }
 }
 
