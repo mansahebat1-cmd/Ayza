@@ -3,6 +3,8 @@ package id.ayza.app
 import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -13,6 +15,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -29,9 +32,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -87,6 +92,18 @@ private fun AyzaApp(context: Context) {
     var settings by remember { mutableStateOf(false) }
     var editProfile by remember { mutableStateOf(false) }
     var profileName by remember { mutableStateOf(prefs.getString("profile_name", "Pendengar Ayza") ?: "Pendengar Ayza") }
+    var profilePhoto by remember { mutableStateOf(prefs.getString("profile_photo", "") ?: "") }
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            try {
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    context.openFileOutput("ayza-profile.jpg", Context.MODE_PRIVATE).use { output -> input.copyTo(output) }
+                }
+                profilePhoto = context.getFileStreamPath("ayza-profile.jpg").absolutePath
+                prefs.edit().putString("profile_photo", profilePhoto).apply()
+            } catch (_: Exception) { }
+        }
+    }
     var activeQueue by remember { mutableStateOf(tracks) }
     var showQueue by remember { mutableStateOf(false) }
     var showSleepTimer by remember { mutableStateOf(false) }
@@ -159,9 +176,9 @@ private fun AyzaApp(context: Context) {
                                 "Cari" -> SearchPage(query, { query = it }, tracks.filter { it.title.contains(query, true) || it.artist.contains(query, true) }, ::start)
                                 "Koleksi" -> CollectionPage(context, tracks, favorites.toList(), history.toList(), playlists, selectedPlaylist,
                                     onCreate = { createPlaylist = true }, onSelectPlaylist = { selectedPlaylist = it }, onPlay = { track, queue -> start(track, queue) }, onAdd = { addTrackTarget = it })
-                                "Profil" -> ProfilePage(profileName, favorites.size, history.size, playlists.size, savedLyrics.toList(), {
+                                "Profil" -> ProfilePage(profileName, profilePhoto, favorites.size, history.size, playlists.size, savedLyrics.toList(), {
                                     editProfile = true
-                                }) { settings = true }
+                                }, { photoPicker.launch("image/*") }) { settings = true }
                                 else -> HomePage(tracks, favorites.size, history.size, ::start) { tab = "Koleksi" }
                             }
                         }
@@ -454,17 +471,20 @@ private fun CollectionPage(context: Context, tracks: List<AyzaTrack>, favorites:
 }
 
 @Composable
-private fun ProfilePage(name: String, favorites: Int, history: Int, playlists: Int, savedLyrics: List<String>, edit: () -> Unit, settings: () -> Unit) {
+private fun ProfilePage(name: String, photoPath: String, favorites: Int, history: Int, playlists: Int, savedLyrics: List<String>, edit: () -> Unit, pickPhoto: () -> Unit, settings: () -> Unit) {
     var creator by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
         Text("Profil", fontSize = 32.sp, fontWeight = FontWeight.Black)
+        val photo = remember(photoPath) { if (photoPath.isNotBlank()) try { android.graphics.BitmapFactory.decodeFile(photoPath)?.asImageBitmap() } catch (_: Exception) { null } else null }
         Box(Modifier.size(100.dp).clip(CircleShape).background(Brush.linearGradient(listOf(AyzaPink, Color(0xFF6148A8)))), contentAlignment = Alignment.Center) {
-            Text(name.take(1).uppercase(), fontSize = 42.sp, fontWeight = FontWeight.Black)
+            if (photo != null) Image(photo, contentDescription = "Foto profil", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            else Text(name.take(1).uppercase(), fontSize = 42.sp, fontWeight = FontWeight.Black)
         }
         Text(name, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Text("$favorites lagu favorit • $playlists playlist • ${savedLyrics.size} baris lirik", color = AyzaMuted)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = edit) { Icon(Icons.Filled.Edit, null); Spacer(Modifier.width(6.dp)); Text("Edit nama") }
+            OutlinedButton(onClick = pickPhoto) { Icon(Icons.Filled.PhotoCamera, null); Spacer(Modifier.width(6.dp)); Text("Foto") }
             Button(onClick = settings) { Icon(Icons.Filled.Settings, null); Spacer(Modifier.width(6.dp)); Text("Pengaturan") }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
