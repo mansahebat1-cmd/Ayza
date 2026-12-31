@@ -232,15 +232,23 @@ private fun AyzaApp(context: Context) {
                         Box(Modifier.weight(1f)) {
                             when (tab) {
                                 "Cari" -> SearchPage(query, { query = it }, tracks.filter { it.title.contains(query, true) || it.artist.contains(query, true) || AyzaLyrics.load(context, it.index).contains(query, true) || songDetails.getOrNull(it.index)?.description?.contains(query, true) == true }, ::start)
-                                "Koleksi" -> CollectionPage(context, tracks, favorites.toList(), history.toList(), playlists, selectedPlaylist,
-                                    onCreate = { createPlaylist = true }, onSelectPlaylist = { selectedPlaylist = it }, onPlay = { track, queue -> start(track, queue) }, onAdd = { addTrackTarget = it }, onDelete = { deletePlaylistTarget = it }, onRename = { renamePlaylistTarget = it; renamePlaylistDraft = it }, onRemove = { track ->
-                                        selectedPlaylist?.let { name ->
-                                            val key = "playlist_" + name
-                                            val ids = prefs.getStringSet(key, emptySet()).orEmpty().toMutableSet()
-                                            ids.remove(track.index.toString())
-                                            prefs.edit().putStringSet(key, ids).apply()
-                                        }
-                                    })
+                                "Koleksi" -> if (selectedPlaylist != null) {
+                                    CollectionPage(context, tracks, favorites.toList(), history.toList(), playlists, selectedPlaylist,
+                                        onCreate = { createPlaylist = true }, onSelectPlaylist = { selectedPlaylist = it }, onPlay = { track, queue -> start(track, queue) }, onAdd = { addTrackTarget = it }, onDelete = { deletePlaylistTarget = it }, onRename = { renamePlaylistTarget = it; renamePlaylistDraft = it }, onRemove = { track ->
+                                            selectedPlaylist?.let { name ->
+                                                val key = "playlist_" + name
+                                                val ids = prefs.getStringSet(key, emptySet()).orEmpty().toMutableSet()
+                                                ids.remove(track.index.toString())
+                                                prefs.edit().putStringSet(key, ids).apply()
+                                            }
+                                        })
+                                } else {
+                                    AyzaDashboard(tracks, tracks.filter { it.index in favorites }, history.mapNotNull { id -> tracks.firstOrNull { it.index == id } }, savedLyrics.toList(), listenedSeconds, completedTracks,
+                                        tracks.firstOrNull { it.index == playCounts.maxByOrNull { entry -> entry.value }?.key }?.title ?: "-",
+                                        playlists, { track, queue -> start(track, queue) }, { tab = "Koleksi" },
+                                        { createPlaylist = true }, { selectedPlaylist = it; tab = "Koleksi" },
+                                        { tab = "Profil" }, { settings = true }, collectionMode = true)
+                                }
                                 "Profil" -> ProfilePage(profileName, profilePhoto, profileCoverIndex, favorites.size, history.size, playlists.size, savedLyrics.toList(), {
                                     editProfile = true
                                 }, { photoPicker.launch("image/*") }, { showProfileCoverPicker = true }, {
@@ -290,7 +298,7 @@ private fun AyzaApp(context: Context) {
                                     val selected = tab == item.first
                                     Column(
                                         Modifier.weight(1f).clip(RoundedCornerShape(99.dp))
-                                            .clickable { tab = item.first }
+                                            .clickable { if (item.first == "Koleksi") selectedPlaylist = null; tab = item.first }
                                             .padding(vertical = 7.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally
                                     ) {
