@@ -227,8 +227,6 @@ public class Media3PlaybackService extends MediaSessionService {
             int index = Math.max(0, Math.min(selected, items.size() - 1));
             float safeRate = Math.max(.5f, Math.min(2f, rate));
             player.setVolume(1f);
-            player.setShuffleModeEnabled(false);
-            fadePlayer.setShuffleModeEnabled(false);
             boolean shuffle = player.getShuffleModeEnabled();
             int repeat = player.getRepeatMode();
             player.setMediaItems(playlist, index, position);
