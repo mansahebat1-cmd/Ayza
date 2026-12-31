@@ -84,6 +84,7 @@ private fun AyzaApp(context: Context) {
     var listenedSeconds by remember { mutableIntStateOf(prefs.getInt("listened_seconds", 0)) }
     var completedTracks by remember { mutableIntStateOf(prefs.getInt("completed_tracks", 0)) }
     var playerOpen by remember { mutableStateOf(false) }
+    var miniDiscMode by remember { mutableStateOf(false) }
     var shuffle by remember { mutableStateOf(false) }
     var repeat by remember { mutableIntStateOf(Player.REPEAT_MODE_OFF) }
     var speed by remember { mutableFloatStateOf(1f) }
@@ -222,7 +223,7 @@ private fun AyzaApp(context: Context) {
                                 else -> HomePage(tracks, tracks.filter { it.index in favorites }, history.size, listenedSeconds, completedTracks, { track, queue -> start(track, queue) }) { tab = "Koleksi" }
                             }
                         }
-                        if (current >= 0) MiniPlayer(tracks.firstOrNull { it.index == current }, playing, { playerOpen = true }, { AyzaPlayback.toggle(context) })
+                        if (current >= 0) MiniPlayer(tracks.firstOrNull { it.index == current }, playing, miniDiscMode, { miniDiscMode = !miniDiscMode }, { playerOpen = true }, { AyzaPlayback.toggle(context) })
                         NavigationBar(containerColor = Color(0xFF101014)) {
                             listOf("Beranda" to Icons.Filled.Home, "Cari" to Icons.Filled.Search, "Koleksi" to Icons.Filled.LibraryMusic, "Profil" to Icons.Filled.Person).forEach { item ->
                                 NavigationBarItem(selected = tab == item.first, onClick = { tab = item.first }, icon = { Icon(item.second, null) }, label = { Text(item.first) })
@@ -770,13 +771,23 @@ private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, du
 }
 
 @Composable
-private fun MiniPlayer(track: AyzaTrack?, playing: Boolean, open: () -> Unit, toggle: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).clip(RoundedCornerShape(18.dp)).background(AyzaPanel).clickable { open() }.padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (track != null) AyzaArtwork(track.index, Modifier.size(43.dp), circular = true)
-        else Box(Modifier.size(43.dp).clip(CircleShape).background(Color(0xFF433047)), contentAlignment = Alignment.Center) { Text("♪", fontSize = 22.sp) }
-        Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-            Text(track?.title ?: "Ayza", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(track?.artist ?: "", color = AyzaMuted, fontSize = 12.sp, maxLines = 1)
+private fun MiniPlayer(track: AyzaTrack?, playing: Boolean, discMode: Boolean, toggleDiscMode: () -> Unit, open: () -> Unit, toggle: () -> Unit) {
+    val transition = rememberInfiniteTransition(label = "mini-vinyl")
+    val rotation by transition.animateFloat(0f, 360f, infiniteRepeatable(tween(14_000, easing = LinearEasing)), label = "mini-rotation")
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).clip(RoundedCornerShape(22.dp)).background(AyzaPanel)
+        .pointerInput(discMode) { detectTapGestures(onTap = { toggleDiscMode() }, onDoubleTap = { open() }) }
+        .padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (track != null) AyzaArtwork(track.index, Modifier.size(if (discMode) 56.dp else 46.dp).rotate(if (playing) rotation else 0f), circular = true)
+        else Box(Modifier.size(46.dp).clip(CircleShape).background(Color(0xFF433047)), contentAlignment = Alignment.Center) { Text("♪", fontSize = 22.sp) }
+        if (!discMode) {
+            Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                Text(track?.title ?: "Ayza", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(track?.artist ?: "", color = AyzaMuted, fontSize = 12.sp, maxLines = 1)
+            }
+        } else {
+            Spacer(Modifier.weight(1f))
+            Text("AYZA", color = AyzaMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.weight(1f))
         }
         IconButton(onClick = toggle) { Icon(if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, "Putar/Jeda") }
     }
