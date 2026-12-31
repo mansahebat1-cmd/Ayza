@@ -250,7 +250,9 @@ private fun AyzaApp(context: Context) {
                                 }) { settings = true }
                                 else -> HomePage(tracks, tracks.filter { it.index in favorites }, history.size, listenedSeconds, completedTracks,
                                     tracks.firstOrNull { it.index == playCounts.maxByOrNull { entry -> entry.value }?.key }?.title ?: "-",
-                                    { track, queue -> start(track, queue) }) { tab = "Koleksi" }
+                                    playlists, { track, queue -> start(track, queue) }, { tab = "Koleksi" },
+                                    { createPlaylist = true }, { selectedPlaylist = it; tab = "Koleksi" },
+                                    { tab = "Profil" }, { settings = true })
                             }
                         }
                         if (current >= 0) MiniPlayer(tracks.firstOrNull { it.index == current }, playing, miniDiscMode, { miniDiscMode = !miniDiscMode }, { playerOpen = true }, ::togglePlayback)
