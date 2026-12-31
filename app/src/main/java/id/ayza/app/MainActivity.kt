@@ -274,8 +274,17 @@ private fun AyzaApp(context: Context) {
                                         tracks.firstOrNull { it.index == playCounts.maxByOrNull { entry -> entry.value }?.key }?.title ?: "-",
                                         playlists, { track, queue -> start(track, queue) }, { tab = "Koleksi" },
                                         { createPlaylist = true }, { selectedPlaylist = it; tab = "Koleksi" },
-                                        { tab = "Profil" }, { settings = true }, collectionMode = true)
+                                        { tab = "Profil" }, { tab = "Pengaturan" }, collectionMode = true)
                                 }
+                                "Pengaturan" -> SettingsPage(
+                                    onBack = { tab = "Beranda" },
+                                    onCreator = { tab = "Pembuat" },
+                                    onVersion = { Toast.makeText(context, "Ayza 1.0, dibuat Syaddad", Toast.LENGTH_SHORT).show() }
+                                )
+                                "Pembuat" -> CreatorPage(
+                                    onBack = { tab = "Pengaturan" },
+                                    onPlayFavorite = { tracks.firstOrNull()?.let { start(it, tracks) } }
+                                )
                                 "Profil" -> ProfilePage(
                                     name = profileName,
                                     photoPath = profilePhoto,
@@ -293,7 +302,7 @@ private fun AyzaApp(context: Context) {
                                         profileCoverIndex = (java.time.LocalDateTime.now().dayOfYear + java.time.LocalDateTime.now().hour) % tracks.size.coerceAtLeast(1)
                                         prefs.edit().remove("profile_photo").putInt("profile_cover", profileCoverIndex).apply()
                                     },
-                                    settings = { settings = true },
+                                    settings = { tab = "Pengaturan" },
                                     playTrack = { track -> start(track, tracks) },
                                     openPlaylist = { name -> selectedPlaylist = name; tab = "Koleksi" }
                                 )
@@ -301,7 +310,7 @@ private fun AyzaApp(context: Context) {
                                     tracks.firstOrNull { it.index == playCounts.maxByOrNull { entry -> entry.value }?.key }?.title ?: "-",
                                     playlists, { track, queue -> start(track, queue) }, { tab = "Koleksi" },
                                     { createPlaylist = true }, { selectedPlaylist = it; tab = "Koleksi" },
-                                    { tab = "Profil" }, { settings = true })
+                                    { tab = "Profil" }, { tab = "Pengaturan" })
                             }
                         }
                         if (current >= 0) MiniPlayer(tracks.firstOrNull { it.index == current }, playing, miniDiscMode, { miniDiscMode = !miniDiscMode }, { playerOpen = true }, ::togglePlayback)
@@ -558,11 +567,6 @@ private fun AyzaApp(context: Context) {
                     sleepTimerMinutes = 0
                 }
             }
-            if (settings) {
-                AlertDialog(onDismissRequest = { settings = false }, title = { Text("Pengaturan Ayza") },
-                    text = { Text("Pemutar Android Native · Media3 ExoPlayer\nBass Boost: " + bass + " Hz\nKecepatan: " + speed + "×") },
-                    confirmButton = { TextButton(onClick = { settings = false }) { Text("Tutup") } })
-            }
         }
     }
 }
@@ -742,6 +746,114 @@ private fun CollectionPage(context: Context, tracks: List<AyzaTrack>, favorites:
                 }
             }
         } }
+    }
+}
+
+@Composable
+private fun SettingsPage(onBack: () -> Unit, onCreator: () -> Unit, onVersion: () -> Unit) {
+    LazyColumn(
+        Modifier.fillMaxSize().padding(horizontal = 20.dp),
+        contentPadding = PaddingValues(top = 20.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "Kembali") }
+                Text("PENGATURAN", fontSize = 12.sp, color = AyzaMuted, fontWeight = FontWeight.Bold)
+            }
+            Text("Pengaturan", fontSize = 30.sp, fontWeight = FontWeight.Black)
+            Text("Tentang aplikasi ini dan orang di baliknya.", color = AyzaMuted)
+        }
+        item {
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(AyzaPanel)
+                    .clickable(onClick = onCreator).padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Filled.Person, null, tint = AyzaPink)
+                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                    Text("Pembuat aplikasi", fontWeight = FontWeight.Bold)
+                    Text("Kenalan sama yang bikin Ayza", color = AyzaMuted, fontSize = 12.sp)
+                }
+                Icon(Icons.Filled.ChevronRight, null, tint = AyzaMuted)
+            }
+        }
+        item {
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(AyzaPanel)
+                    .clickable(onClick = onVersion).padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Filled.Info, null, tint = AyzaPink)
+                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                    Text("Versi aplikasi", fontWeight = FontWeight.Bold)
+                    Text("Ayza 1.0, edisi galau dibungkus kaca", color = AyzaMuted, fontSize = 12.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CreatorPage(onBack: () -> Unit, onPlayFavorite: () -> Unit) {
+    LazyColumn(
+        Modifier.fillMaxSize().padding(horizontal = 20.dp),
+        contentPadding = PaddingValues(top = 20.dp, bottom = 30.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "Kembali") }
+                Text("PEMBUAT APLIKASI", fontSize = 12.sp, color = AyzaMuted, fontWeight = FontWeight.Bold)
+            }
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
+                    .background(Brush.linearGradient(listOf(Color(0xFF27202D), Color(0xFF121218))))
+                    .border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(24.dp)).padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                AyzaArtwork(0, Modifier.size(112.dp), circular = true)
+                Text("✦ PEMBUAT AYZA", color = Color(0xFFFFD166), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier.padding(top = 14.dp))
+                Text("Syaddad Gharazimi", fontSize = 24.sp, fontWeight = FontWeight.Black,
+                    modifier = Modifier.padding(top = 6.dp))
+                Text("Pembuat, perancang, sekaligus kurator lagu galau", color = AyzaMuted, fontSize = 12.sp)
+                Text("@rataa_a123", color = AyzaPink, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+            }
+        }
+        item {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(AyzaPanel).padding(15.dp)) {
+                listOf(
+                    "Nama" to "Syaddad Gharazimi",
+                    "Nama panggilan" to "Syaddad",
+                    "Instagram" to "@rataa_a123",
+                    "Jabatan" to "CEO Ayza (sendirian)",
+                    "Bagian" to "Semua bagian",
+                    "Keahlian" to "Bikin aplikasi sambil galau",
+                    "Playlist andalan" to "Galau Berat",
+                    "Status" to "Masih memutar lagu yang sama"
+                ).forEach { (label, value) ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(label, color = AyzaMuted, fontSize = 12.sp)
+                        Text(value, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                    }
+                }
+            }
+        }
+        item {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(AyzaPanel).padding(16.dp)) {
+                Text("Ayza kubuat buat menemani hari-hari yang rasanya berat, terutama malam-malam yang isinya cuma kepikiran orang yang sama. Semua lagu, piringan yang muter, lirik yang menyala, sampai gelombang di pinggir piringan itu kupilih satu-satu biar galau pun tetap estetik.")
+                Text("Kalau kamu lagi sedih, putar satu lagu. Kalau masih sedih, putar lagi. Itu memang fungsi aplikasi ini.", color = AyzaMuted,
+                    modifier = Modifier.padding(top = 12.dp))
+                Text("— Syaddad, pembuat Ayza", fontWeight = FontWeight.Bold,
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+            }
+        }
+        item {
+            Button(onClick = onPlayFavorite, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Filled.PlayArrow, null); Spacer(Modifier.width(8.dp)); Text("Putar lagu favorit pembuat")
+            }
+        }
     }
 }
 
