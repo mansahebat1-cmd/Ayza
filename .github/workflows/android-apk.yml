@@ -25,6 +25,8 @@ jobs:
           gradle-version: '8.9'
       - name: Fetch and bundle offline lyrics from native catalog
         run: python3 scripts/fetch_lyrics.py
+      - name: Fetch and bundle offline album artwork
+        run: python3 scripts/fetch_artwork.py
       - name: Build native Android APK
         run: gradle --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4
