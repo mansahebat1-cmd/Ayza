@@ -83,6 +83,9 @@ private fun AyzaApp(context: Context) {
     var showQueue by remember { mutableStateOf(false) }
     var showSleepTimer by remember { mutableStateOf(false) }
     var sleepTimerMinutes by remember { mutableIntStateOf(0) }
+    var sleepTimerToken by remember { mutableIntStateOf(0) }
+    val songDetails = remember { AyzaDetails.load(context) }
+    val savedLyrics = remember { mutableStateListOf<String>().apply { addAll(prefs.getStringSet("saved_lyrics", emptySet()).orEmpty()) } }
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -133,7 +136,12 @@ private fun AyzaApp(context: Context) {
                         speed = speed, onSpeed = { speed = when (speed) { 1f -> 1.25f; 1.25f -> 1.5f; 1.5f -> .75f; else -> 1f }; AyzaPlayback.speed(context, speed) },
                         bass = bass, onBass = { bass = if (bass == 0) 80 else 0; prefs.edit().putInt("bass", bass).apply(); AyzaPlayback.bass(context, bass) },
                         note = note, onNote = { note = it; prefs.edit().putString("note_" + current, it).apply() },
-                        lyrics = lyrics, onQueue = { showQueue = true }, onSleepTimer = { showSleepTimer = true })
+                        lyrics = lyrics, detail = songDetails.getOrNull(current), savedLyrics = savedLyrics.toSet(),
+                        onSaveLyric = { line ->
+                            if (line in savedLyrics) savedLyrics.remove(line) else savedLyrics.add(line)
+                            prefs.edit().putStringSet("saved_lyrics", savedLyrics.toSet()).apply()
+                        },
+                        onQueue = { showQueue = true }, onSleepTimer = { showSleepTimer = true })
                 } else {
                     Column(Modifier.fillMaxSize()) {
                         Box(Modifier.weight(1f)) {
@@ -198,17 +206,25 @@ private fun AyzaApp(context: Context) {
                     text = { Column {
                         Text("Musik akan berhenti otomatis setelah waktu yang dipilih.")
                         listOf(5, 10, 15, 30, 45, 60, 0).forEach { minutes ->
-                            TextButton(onClick = { sleepTimerMinutes = minutes; showSleepTimer = false }) {
+                            TextButton(onClick = { sleepTimerMinutes = minutes; sleepTimerToken++; showSleepTimer = false }) {
                                 Text(if (minutes == 0) "Matikan timer" else "$minutes menit")
                             }
                         }
                     } },
                     confirmButton = { TextButton(onClick = { showSleepTimer = false }) { Text("Tutup") } })
             }
-            LaunchedEffect(sleepTimerMinutes) {
-                if (sleepTimerMinutes > 0) {
-                    delay(sleepTimerMinutes * 60_000L)
-                    AyzaPlayback.toggle(context)
+            LaunchedEffect(sleepTimerToken) {
+                val minutes = sleepTimerMinutes
+                if (minutes > 0) {
+                    delay((minutes * 60_000L - 10_000L).coerceAtLeast(0L))
+                    for (step in 1..20) {
+                        AyzaPlayback.command(context, Media3PlaybackService.VOLUME) {
+                            putExtra("volume", (1f - step / 20f).coerceAtLeast(0f))
+                        }
+                        delay(500)
+                    }
+                    AyzaPlayback.command(context, Media3PlaybackService.PAUSE)
+                    AyzaPlayback.command(context, Media3PlaybackService.VOLUME) { putExtra("volume", 1f) }
                     sleepTimerMinutes = 0
                 }
             }
@@ -298,7 +314,7 @@ private fun ProfilePage(favorites: Int, history: Int, playlists: Int, settings: 
 }
 
 @Composable
-private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, duration: Long, favorite: Boolean, onBack: () -> Unit, onToggle: () -> Unit, onNext: () -> Unit, onPrevious: () -> Unit, onSeek: (Long) -> Unit, onFavorite: () -> Unit, shuffle: Boolean, onShuffle: () -> Unit, repeat: Int, onRepeat: () -> Unit, speed: Float, onSpeed: () -> Unit, bass: Int, onBass: () -> Unit, note: String, onNote: (String) -> Unit, lyrics: String, onQueue: () -> Unit, onSleepTimer: () -> Unit) {
+private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, duration: Long, favorite: Boolean, onBack: () -> Unit, onToggle: () -> Unit, onNext: () -> Unit, onPrevious: () -> Unit, onSeek: (Long) -> Unit, onFavorite: () -> Unit, shuffle: Boolean, onShuffle: () -> Unit, repeat: Int, onRepeat: () -> Unit, speed: Float, onSpeed: () -> Unit, bass: Int, onBass: () -> Unit, note: String, onNote: (String) -> Unit, lyrics: String, detail: AyzaSongDetail?, savedLyrics: Set<String>, onSaveLyric: (String) -> Unit, onQueue: () -> Unit, onSleepTimer: () -> Unit) {
     var slider by remember(position) { mutableFloatStateOf(if (duration > 0) position.toFloat() / duration else 0f) }
     Column(Modifier.fillMaxSize().padding(horizontal = 22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 22.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -311,6 +327,23 @@ private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, du
         }
         Text(track?.title ?: "Pilih lagu", fontSize = 23.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 22.dp))
         Text(track?.artist ?: "", color = AyzaMuted)
+        if (detail != null) {
+            var aboutExpanded by remember(track?.index) { mutableStateOf(false) }
+            TextButton(onClick = { aboutExpanded = !aboutExpanded }, modifier = Modifier.fillMaxWidth()) {
+                Text(if (aboutExpanded) "Tutup informasi lagu ▲" else "Tentang lagu ini  ·  ketuk untuk membaca ▼")
+            }
+            if (aboutExpanded) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(AyzaPanel).padding(15.dp)) {
+                    Text(detail.description, lineHeight = 21.sp)
+                    Spacer(Modifier.height(12.dp))
+                    Text("Pencipta", color = AyzaMuted, fontSize = 12.sp)
+                    Text(detail.creator, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(8.dp))
+                    Text("Album", color = AyzaMuted, fontSize = 12.sp)
+                    Text(detail.album, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
         Slider(value = slider.coerceIn(0f, 1f), onValueChange = { slider = it }, onValueChangeFinished = { onSeek((slider * duration).toLong()) }, modifier = Modifier.padding(top = 18.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(timeText(position), color = AyzaMuted); Text(timeText(duration), color = AyzaMuted) }
         Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
@@ -343,8 +376,11 @@ private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, du
                     Text(lyricLines[index].second, color = if (index == activeLyric) Color.White else AyzaMuted,
                         fontSize = if (index == activeLyric) 17.sp else 14.sp,
                         fontWeight = if (index == activeLyric) FontWeight.Bold else FontWeight.Normal,
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp))
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onSaveLyric(lyricLines[index].second) }.background(if (lyricLines[index].second in savedLyrics) AyzaPink.copy(alpha = .16f) else Color.Transparent).padding(vertical = 10.dp, horizontal = 8.dp))
                 }
+            }
+            item {
+                Text("Ketuk baris lirik untuk menyimpan atau menghapusnya dari koleksi.", color = AyzaMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
             }
         } else Text(if (lyrics.isBlank()) "Lirik belum tersedia untuk lagu ini." else lyrics,
             color = AyzaMuted, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
