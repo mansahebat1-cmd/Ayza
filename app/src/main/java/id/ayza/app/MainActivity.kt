@@ -178,6 +178,7 @@ private fun AyzaApp(context: Context) {
         activeQueue = list
         val index = list.indexOfFirst { it.index == track.index }.coerceAtLeast(0)
         AyzaPlayback.play(context, list, index)
+        if (bass > 0) AyzaPlayback.bass(context, bass)
         playCounts[track.index] = (playCounts[track.index] ?: 0) + 1
         prefs.edit().putInt("plays_" + track.index, playCounts[track.index] ?: 1).apply()
         current = track.index
