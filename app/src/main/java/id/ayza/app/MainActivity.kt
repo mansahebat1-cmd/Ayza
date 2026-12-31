@@ -9,6 +9,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -23,6 +27,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -425,6 +430,9 @@ private fun ProfilePage(favorites: Int, history: Int, playlists: Int, settings: 
 @Composable
 private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, duration: Long, favorite: Boolean, onBack: () -> Unit, onToggle: () -> Unit, onNext: () -> Unit, onPrevious: () -> Unit, onSeek: (Long) -> Unit, onFavorite: () -> Unit, shuffle: Boolean, onShuffle: () -> Unit, repeat: Int, onRepeat: () -> Unit, speed: Float, onSpeed: () -> Unit, bass: Int, onBass: () -> Unit, note: String, onNote: (String) -> Unit, lyrics: String, detail: AyzaSongDetail?, savedLyrics: Set<String>, onSaveLyric: (String) -> Unit, onQueue: () -> Unit, onSleepTimer: () -> Unit, onAmbient: () -> Unit, ambientName: String) {
     var slider by remember(position) { mutableFloatStateOf(if (duration > 0) position.toFloat() / duration else 0f) }
+    val vinylTransition = rememberInfiniteTransition(label = "vinyl-spin")
+    val vinylRotation by vinylTransition.animateFloat(0f, 360f,
+        infiniteRepeatable(tween(16_000, easing = LinearEasing)), label = "vinyl-rotation")
     Column(Modifier.fillMaxSize().padding(horizontal = 22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 22.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             IconButton(onClick = onBack) { Icon(Icons.Filled.KeyboardArrowDown, "Tutup") }
@@ -432,7 +440,7 @@ private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, du
             IconButton(onClick = onFavorite) { Icon(if (favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, "Favorit", tint = if (favorite) AyzaPink else Color.White) }
         }
         if (track != null) {
-            AyzaArtwork(track.index, Modifier.size(260.dp), circular = true)
+            AyzaArtwork(track.index, Modifier.size(260.dp).rotate(if (playing) vinylRotation else 0f), circular = true)
         } else {
             Box(Modifier.size(260.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFF47314B), Color(0xFF16161D)))), contentAlignment = Alignment.Center) {
                 Text("AYZA", fontSize = 38.sp, fontWeight = FontWeight.Black)
