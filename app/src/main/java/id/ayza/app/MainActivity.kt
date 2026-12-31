@@ -134,7 +134,6 @@ private fun AyzaApp(context: Context) {
                         bass = bass, onBass = { bass = if (bass == 0) 80 else 0; prefs.edit().putInt("bass", bass).apply(); AyzaPlayback.bass(context, bass) },
                         note = note, onNote = { note = it; prefs.edit().putString("note_" + current, it).apply() },
                         lyrics = lyrics, onQueue = { showQueue = true }, onSleepTimer = { showSleepTimer = true })
-                    )
                 } else {
                     Column(Modifier.fillMaxSize()) {
                         Box(Modifier.weight(1f)) {
