@@ -141,7 +141,7 @@ private fun AyzaApp(context: Context) {
     var sleepTimerMinutes by remember { mutableIntStateOf(0) }
     var sleepTimerToken by remember { mutableIntStateOf(0) }
     val songDetails = remember { AyzaDetails.load(context) }
-    val savedLyrics = remember { mutableStateListOf<String>().apply { addAll(prefs.getStringSet("saved_lyrics", emptySet()).orEmpty()) } }
+    val savedLyrics = remember { mutableStateListOf<AyzaSavedLyric>().apply { addAll(prefs.getStringSet("saved_lyrics", emptySet()).orEmpty().map(AyzaSavedLyric::decode)) } }
 
     LaunchedEffect(Unit) {
         var previousIndex = current
@@ -251,8 +251,9 @@ private fun AyzaApp(context: Context) {
                         note = note, onNote = { note = it; prefs.edit().putString("note_" + current, it).apply() },
                         lyrics = lyrics, detail = songDetails.getOrNull(current), savedLyrics = savedLyrics.toSet(),
                         onSaveLyric = { line ->
-                            if (line in savedLyrics) savedLyrics.remove(line) else savedLyrics.add(line)
-                            prefs.edit().putStringSet("saved_lyrics", savedLyrics.toSet()).apply()
+                            val entry = AyzaSavedLyric(current, line)
+                            if (entry in savedLyrics) savedLyrics.remove(entry) else savedLyrics.add(0, entry)
+                            prefs.edit().putStringSet("saved_lyrics", savedLyrics.map { it.encode() }.toSet()).apply()
                         },
                         onQueue = { showQueue = true }, onSleepTimer = { showSleepTimer = true }, onAmbient = { showAmbient = true }, ambientName = ambientName, onShare = { tracks.firstOrNull { it.index == current }?.let { AyzaShareCard.share(context, it, position, duration) } })
                 } else {
@@ -295,6 +296,7 @@ private fun AyzaApp(context: Context) {
                                     favoriteTracks = tracks.filter { it.index in favorites },
                                     historyTracks = history.mapNotNull { id -> tracks.firstOrNull { it.index == id } },
                                     playlistNames = playlists,
+                                    catalogTracks = tracks,
                                     savedLyrics = savedLyrics.toList(),
                                     notes = tracks.mapNotNull { track -> prefs.getString("note_" + track.index, null)?.takeIf { it.isNotBlank() }?.let { track to it } },
                                     edit = { editProfile = true },
@@ -885,7 +887,8 @@ private fun ProfilePage(
     favoriteTracks: List<AyzaTrack>,
     historyTracks: List<AyzaTrack>,
     playlistNames: List<String>,
-    savedLyrics: List<String>,
+    catalogTracks: List<AyzaTrack>,
+    savedLyrics: List<AyzaSavedLyric>,
     notes: List<Pair<AyzaTrack, String>>,
     edit: () -> Unit,
     pickPhoto: () -> Unit,
@@ -955,8 +958,12 @@ private fun ProfilePage(
         }
         item { Text("Baris lirik tersimpan", fontSize = 19.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp)) }
         if (savedLyrics.isEmpty()) item { Text("Belum ada baris lirik yang disimpan.", color = AyzaMuted) }
-        else items(savedLyrics.take(8), key = { "profile-lyric-$it" }) { line ->
-            Text("“$line”", modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(AyzaPanel).padding(12.dp), fontWeight = FontWeight.Medium)
+        else items(savedLyrics.take(8), key = { "profile-lyric-${it.trackIndex}-${it.text}" }) { line ->
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(AyzaPanel).padding(12.dp)) {
+                Text("“${line.text}”", fontWeight = FontWeight.Medium)
+                Text(catalogTracks.firstOrNull { it.index == line.trackIndex }?.title ?: "Lagu tersimpan lama",
+                    color = AyzaMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
+            }
         }
         item { Text("Catatan lagu", fontSize = 19.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp)) }
         if (notes.isEmpty()) item { Text("Belum ada catatan lagu.", color = AyzaMuted) }
@@ -983,7 +990,7 @@ private fun ProfilePage(
 }
 
 @Composable
-private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, duration: Long, favorite: Boolean, onBack: () -> Unit, onToggle: () -> Unit, onNext: () -> Unit, onPrevious: () -> Unit, onSeek: (Long) -> Unit, onFavorite: () -> Unit, shuffle: Boolean, onShuffle: () -> Unit, repeat: Int, onRepeat: () -> Unit, speed: Float, onSpeed: () -> Unit, bass: Int, onBass: () -> Unit, note: String, onNote: (String) -> Unit, lyrics: String, detail: AyzaSongDetail?, savedLyrics: Set<String>, onSaveLyric: (String) -> Unit, onQueue: () -> Unit, onSleepTimer: () -> Unit, onAmbient: () -> Unit, ambientName: String, onShare: () -> Unit) {
+private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, duration: Long, favorite: Boolean, onBack: () -> Unit, onToggle: () -> Unit, onNext: () -> Unit, onPrevious: () -> Unit, onSeek: (Long) -> Unit, onFavorite: () -> Unit, shuffle: Boolean, onShuffle: () -> Unit, repeat: Int, onRepeat: () -> Unit, speed: Float, onSpeed: () -> Unit, bass: Int, onBass: () -> Unit, note: String, onNote: (String) -> Unit, lyrics: String, detail: AyzaSongDetail?, savedLyrics: Set<AyzaSavedLyric>, onSaveLyric: (String) -> Unit, onQueue: () -> Unit, onSleepTimer: () -> Unit, onAmbient: () -> Unit, ambientName: String, onShare: () -> Unit) {
     var slider by remember(position) { mutableFloatStateOf(if (duration > 0) position.toFloat() / duration else 0f) }
     var fullLyrics by remember(track?.index) { mutableStateOf(false) }
     val lyricLines = remember(lyrics) {
@@ -1120,7 +1127,7 @@ private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, du
                     }
                     Text(annotated, fontSize = if (highlighted) 18.sp else 14.sp,
                         fontWeight = if (highlighted) FontWeight.Bold else FontWeight.Normal,
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onSaveLyric(line) }.background(if (line in savedLyrics) AyzaPink.copy(alpha = .16f) else Color.Transparent).padding(vertical = 10.dp, horizontal = 8.dp))
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onSaveLyric(line) }.background(if (track != null && savedLyrics.any { it.trackIndex == track.index && it.text == line }) AyzaPink.copy(alpha = .16f) else Color.Transparent).padding(vertical = 10.dp, horizontal = 8.dp))
                 }
             }
             Text("Ketuk baris lirik untuk menyimpan atau menghapusnya dari koleksi.", color = AyzaMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
