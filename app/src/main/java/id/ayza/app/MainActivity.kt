@@ -250,13 +250,30 @@ private fun AyzaApp(context: Context) {
                                 }) { settings = true }
                                 else -> HomePage(tracks, tracks.filter { it.index in favorites }, history.size, listenedSeconds, completedTracks,
                                     tracks.firstOrNull { it.index == playCounts.maxByOrNull { entry -> entry.value }?.key }?.title ?: "-",
-                                    playlists, { track, queue -> start(track, queue) }, { tab = "Koleksi" }, { createPlaylist = true }, { selectedPlaylist = it; tab = "Koleksi" })
+                                    playlists, { track, queue -> start(track, queue) }, { tab = "Koleksi" }, { createPlaylist = true }, { selectedPlaylist = it; tab = "Koleksi" }, { tab = "Profil" }, { settings = true })
                             }
                         }
                         if (current >= 0) MiniPlayer(tracks.firstOrNull { it.index == current }, playing, miniDiscMode, { miniDiscMode = !miniDiscMode }, { playerOpen = true }, ::togglePlayback)
-                        NavigationBar(containerColor = Color(0xFF101014)) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 7.dp)
+                                .clip(RoundedCornerShape(99.dp))
+                                .background(Brush.linearGradient(listOf(Color(0xFF242429), Color(0xFF0C0C0F))))
+                                .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(99.dp))
+                                .padding(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
                             listOf("Beranda" to Icons.Filled.Home, "Cari" to Icons.Filled.Search, "Koleksi" to Icons.Filled.LibraryMusic, "Profil" to Icons.Filled.Person).forEach { item ->
-                                NavigationBarItem(selected = tab == item.first, onClick = { tab = item.first }, icon = { Icon(item.second, null) }, label = { Text(item.first) })
+                                val selected = tab == item.first
+                                Column(
+                                    Modifier.weight(1f).clip(RoundedCornerShape(99.dp))
+                                        .background(if (selected) Color(0x22FFFFFF) else Color.Transparent)
+                                        .border(if (selected) 1.dp else 0.dp, if (selected) Color(0x99FFFFFF) else Color.Transparent, RoundedCornerShape(99.dp))
+                                        .clickable { tab = item.first }.padding(vertical = 7.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Icon(item.second, null, tint = Color.White.copy(alpha = if (selected) 1f else .68f), modifier = Modifier.size(24.dp))
+                                    Text(item.first, color = Color.White.copy(alpha = if (selected) 1f else .68f), fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                                }
                             }
                         }
                     }
@@ -468,9 +485,10 @@ private fun AyzaApp(context: Context) {
 }
 
 @Composable
-private fun HomePage(tracks: List<AyzaTrack>, favoriteTracks: List<AyzaTrack>, historyCount: Int, listenedSeconds: Int, completedTracks: Int, topTrackTitle: String, customPlaylists: List<String>, play: (AyzaTrack, List<AyzaTrack>) -> Unit, collection: () -> Unit, createCustomPlaylist: () -> Unit, openCustomPlaylist: (String) -> Unit) {
+private fun HomePage(tracks: List<AyzaTrack>, favoriteTracks: List<AyzaTrack>, historyCount: Int, listenedSeconds: Int, completedTracks: Int, topTrackTitle: String, customPlaylists: List<String>, play: (AyzaTrack, List<AyzaTrack>) -> Unit, collection: () -> Unit, createCustomPlaylist: () -> Unit, openCustomPlaylist: (String) -> Unit, openProfile: () -> Unit, openSettings: () -> Unit) {
     var now by remember { mutableStateOf(java.time.LocalDateTime.now()) }
     var chip by remember { mutableStateOf("Semua") }
+    var menuExpanded by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         while (true) {
             now = java.time.LocalDateTime.now()
@@ -496,8 +514,13 @@ private fun HomePage(tracks: List<AyzaTrack>, favoriteTracks: List<AyzaTrack>, h
         item {
             Row(Modifier.fillMaxWidth().padding(bottom = 18.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(42.dp).clip(CircleShape).background(Color(0x0AFFFFFF)).border(1.dp, Color(0x55FFFFFF), CircleShape), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Filled.Menu, "Menu", tint = Color.White)
+                    Box {
+                        Box(Modifier.size(42.dp).clip(CircleShape).background(Color(0x0AFFFFFF)).border(1.dp, Color(0x55FFFFFF), CircleShape).clickable { menuExpanded = true }, contentAlignment = Alignment.Center) { Icon(Icons.Filled.Menu, "Menu", tint = Color.White) }
+                        DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                            DropdownMenuItem(text = { Text("Profil") }, onClick = { menuExpanded = false; openProfile() })
+                            DropdownMenuItem(text = { Text("Koleksi") }, onClick = { menuExpanded = false; collection() })
+                            DropdownMenuItem(text = { Text("Pengaturan") }, onClick = { menuExpanded = false; openSettings() })
+                        }
                     }
                     Text("Ayza", fontSize = 34.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(start = 10.dp))
                 }
