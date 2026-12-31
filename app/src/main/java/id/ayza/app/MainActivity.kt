@@ -168,7 +168,7 @@ private fun AyzaApp(context: Context) {
                             if (line in savedLyrics) savedLyrics.remove(line) else savedLyrics.add(line)
                             prefs.edit().putStringSet("saved_lyrics", savedLyrics.toSet()).apply()
                         },
-                        onQueue = { showQueue = true }, onSleepTimer = { showSleepTimer = true }, onAmbient = { showAmbient = true }, ambientName = ambientName)
+                        onQueue = { showQueue = true }, onSleepTimer = { showSleepTimer = true }, onAmbient = { showAmbient = true }, ambientName = ambientName, onShare = { tracks.firstOrNull { it.index == current }?.let { AyzaShareCard.share(context, it, position, duration) } })
                 } else {
                     Column(Modifier.fillMaxSize()) {
                         Box(Modifier.weight(1f)) {
@@ -509,7 +509,7 @@ private fun ProfilePage(name: String, photoPath: String, favorites: Int, history
 }
 
 @Composable
-private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, duration: Long, favorite: Boolean, onBack: () -> Unit, onToggle: () -> Unit, onNext: () -> Unit, onPrevious: () -> Unit, onSeek: (Long) -> Unit, onFavorite: () -> Unit, shuffle: Boolean, onShuffle: () -> Unit, repeat: Int, onRepeat: () -> Unit, speed: Float, onSpeed: () -> Unit, bass: Int, onBass: () -> Unit, note: String, onNote: (String) -> Unit, lyrics: String, detail: AyzaSongDetail?, savedLyrics: Set<String>, onSaveLyric: (String) -> Unit, onQueue: () -> Unit, onSleepTimer: () -> Unit, onAmbient: () -> Unit, ambientName: String) {
+private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, duration: Long, favorite: Boolean, onBack: () -> Unit, onToggle: () -> Unit, onNext: () -> Unit, onPrevious: () -> Unit, onSeek: (Long) -> Unit, onFavorite: () -> Unit, shuffle: Boolean, onShuffle: () -> Unit, repeat: Int, onRepeat: () -> Unit, speed: Float, onSpeed: () -> Unit, bass: Int, onBass: () -> Unit, note: String, onNote: (String) -> Unit, lyrics: String, detail: AyzaSongDetail?, savedLyrics: Set<String>, onSaveLyric: (String) -> Unit, onQueue: () -> Unit, onSleepTimer: () -> Unit, onAmbient: () -> Unit, ambientName: String, onShare: () -> Unit) {
     var slider by remember(position) { mutableFloatStateOf(if (duration > 0) position.toFloat() / duration else 0f) }
     val vinylTransition = rememberInfiniteTransition(label = "vinyl-spin")
     val vinylRotation by vinylTransition.animateFloat(0f, 360f,
@@ -564,6 +564,7 @@ private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, du
             TextButton(onClick = onQueue) { Icon(Icons.Filled.QueueMusic, null); Spacer(Modifier.width(5.dp)); Text("Antrean") }
             TextButton(onClick = onSleepTimer) { Icon(Icons.Filled.Timer, null); Spacer(Modifier.width(5.dp)); Text("Timer tidur") }
             TextButton(onClick = onAmbient) { Icon(Icons.Filled.Waves, null); Spacer(Modifier.width(5.dp)); Text(if (ambientName.isBlank()) "Ambient" else ambientName) }
+            TextButton(onClick = onShare) { Icon(Icons.Filled.Share, null); Spacer(Modifier.width(5.dp)); Text("Kartu") }
         }
         val lyricLines = remember(lyrics) {
             lyrics.lineSequence().mapNotNull { line ->
