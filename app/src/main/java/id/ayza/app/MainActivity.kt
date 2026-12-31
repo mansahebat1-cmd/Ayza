@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -36,6 +37,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -595,18 +599,35 @@ private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, du
             }.toList()
         }
         val activeLyric = lyricLines.indexOfLast { position >= it.first }.coerceAtLeast(0)
+        val lyricListState = rememberLazyListState()
+        LaunchedEffect(activeLyric, lyricLines.size) {
+            if (lyricLines.isNotEmpty()) lyricListState.animateScrollToItem(activeLyric.coerceIn(0, lyricLines.lastIndex))
+        }
         if (lyricLines.isNotEmpty()) {
-            LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false).padding(top = 8.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
+            val startAt = lyricLines[activeLyric].first
+            val nextAt = lyricLines.getOrNull(activeLyric + 1)?.first ?: (startAt + 4_000L)
+            val lineProgress = ((position - startAt).toFloat() / (nextAt - startAt).coerceAtLeast(1L)).coerceIn(0f, 1f)
+            LazyColumn(state = lyricListState, modifier = Modifier.fillMaxWidth().weight(1f, fill = false).padding(top = 8.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
                 items(lyricLines.size) { index ->
-                    Text(lyricLines[index].second, color = if (index == activeLyric) Color.White else AyzaMuted,
-                        fontSize = if (index == activeLyric) 17.sp else 14.sp,
-                        fontWeight = if (index == activeLyric) FontWeight.Bold else FontWeight.Normal,
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onSaveLyric(lyricLines[index].second) }.background(if (lyricLines[index].second in savedLyrics) AyzaPink.copy(alpha = .16f) else Color.Transparent).padding(vertical = 10.dp, horizontal = 8.dp))
+                    val line = lyricLines[index].second
+                    val highlighted = index == activeLyric
+                    val words = line.split(Regex("\\s+"))
+                    val annotated = buildAnnotatedString {
+                        words.forEachIndexed { wordIndex, word ->
+                            val wordProgress = (wordIndex + 1).toFloat() / words.size.coerceAtLeast(1)
+                            val color = if (highlighted && lineProgress >= wordProgress) Color.White else if (highlighted) AyzaPink else AyzaMuted
+                            withStyle(SpanStyle(color = color, fontWeight = if (highlighted && lineProgress >= wordProgress) FontWeight.Bold else FontWeight.Medium)) {
+                                append(word)
+                            }
+                            if (wordIndex < words.lastIndex) append(" ")
+                        }
+                    }
+                    Text(annotated, fontSize = if (highlighted) 18.sp else 14.sp,
+                        fontWeight = if (highlighted) FontWeight.Bold else FontWeight.Normal,
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onSaveLyric(line) }.background(if (line in savedLyrics) AyzaPink.copy(alpha = .16f) else Color.Transparent).padding(vertical = 10.dp, horizontal = 8.dp))
                 }
             }
-            item {
-                Text("Ketuk baris lirik untuk menyimpan atau menghapusnya dari koleksi.", color = AyzaMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
-            }
+            Text("Ketuk baris lirik untuk menyimpan atau menghapusnya dari koleksi.", color = AyzaMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
         } else Text(if (lyrics.isBlank()) "Lirik belum tersedia untuk lagu ini." else lyrics,
             color = AyzaMuted, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
     }
