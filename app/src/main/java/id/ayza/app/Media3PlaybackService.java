@@ -164,7 +164,7 @@ public class Media3PlaybackService extends MediaSessionService {
             } else if (ARTWORK.equals(action)) {
                 setArtwork(intent.getStringExtra("url"));
             } else if (QUEUE.equals(action)) {
-                loadPlaylist(intent.getStringExtra("playlist"), 0,
+                loadPlaylist(intent.getStringExtra("playlist"), intent.getIntExtra("index", 0),
                         intent.getFloatExtra("rate", 1f),
                         Math.max(0, intent.getLongExtra("position", 0)),
                         intent.getBooleanExtra("autoplay", player.getPlayWhenReady()));
