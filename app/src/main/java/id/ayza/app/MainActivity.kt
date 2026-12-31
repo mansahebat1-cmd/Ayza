@@ -442,7 +442,10 @@ private fun HomePage(tracks: List<AyzaTrack>, favoriteCount: Int, historyCount: 
             }
         }
         item {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(AyzaPanel).clickable { recommended?.let(play) }.padding(15.dp)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(AyzaPanel).clickable {
+                val choices = tracks.filter { it.index in listOf(1, 4, 15, 16, 17, 18, 20, 21) }
+                choices.randomOrNull()?.let { play(it, choices) }
+            }.padding(15.dp)) {
                 Text("Lagi kangen siapa?", fontWeight = FontWeight.Bold, fontSize = 17.sp)
                 Text("Ayza pilihkan lagu untuk menemani suasana.", color = AyzaMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
             }
