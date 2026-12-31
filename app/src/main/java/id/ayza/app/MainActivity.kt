@@ -19,6 +19,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -46,6 +47,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.media3.common.Player
 import kotlinx.coroutines.delay
 
@@ -610,6 +612,8 @@ private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, du
                     },
                     onDragCancel = { swipeDistance = 0f }
                 )
+            }.pointerInput(track.index) {
+                detectTapGestures(onDoubleTap = { onFavorite() })
             }) {
                 AyzaArtwork(track.index, Modifier.fillMaxSize().rotate(if (playing) vinylRotation else 0f), circular = true)
             }
@@ -657,6 +661,11 @@ private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, du
             TextButton(onClick = onAmbient) { Icon(Icons.Filled.Waves, null); Spacer(Modifier.width(5.dp)); Text(if (ambientName.isBlank()) "Ambient" else ambientName) }
             TextButton(onClick = onShare) { Icon(Icons.Filled.Share, null); Spacer(Modifier.width(5.dp)); Text("Kartu") }
         }
+        var fullLyrics by remember(track?.index) { mutableStateOf(false) }
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("LIRIK", color = AyzaPink, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            TextButton(onClick = { fullLyrics = true }) { Text("Layar penuh") }
+        }
         val lyricLines = remember(lyrics) {
             lyrics.lineSequence().mapNotNull { line ->
                 val match = Regex("^\\[(\\d+):(\\d+(?:\\.\\d+)?)\\]\\s*(.*)$").find(line)
@@ -696,6 +705,37 @@ private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, du
             Text("Ketuk baris lirik untuk menyimpan atau menghapusnya dari koleksi.", color = AyzaMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
         } else Text(if (lyrics.isBlank()) "Lirik belum tersedia untuk lagu ini." else lyrics,
             color = AyzaMuted, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
+    }
+
+    if (fullLyrics) {
+        Dialog(onDismissRequest = { fullLyrics = false }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+            Surface(Modifier.fillMaxSize(), color = AyzaBg) {
+                Column(Modifier.fillMaxSize().padding(20.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("LIRIK", color = AyzaPink, fontWeight = FontWeight.Bold)
+                            Text(track?.title ?: "Ayza", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        IconButton(onClick = { fullLyrics = false }) { Icon(Icons.Filled.Close, "Tutup lirik") }
+                    }
+                    if (lyricLines.isEmpty()) {
+                        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 18.dp)) {
+                            item { Text(lyrics.ifBlank { "Lirik belum tersedia untuk lagu ini." }, lineHeight = 25.sp) }
+                        }
+                    } else {
+                        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 18.dp)) {
+                            items(lyricLines.size) { index ->
+                                val line = lyricLines[index].second
+                                Text(line, color = if (index == activeLyric) Color.White else AyzaMuted,
+                                    fontSize = if (index == activeLyric) 20.sp else 16.sp,
+                                    fontWeight = if (index == activeLyric) FontWeight.Bold else FontWeight.Medium,
+                                    modifier = Modifier.fillMaxWidth().clickable { onSaveLyric(line) }.background(if (line in savedLyrics) AyzaPink.copy(alpha = .16f) else Color.Transparent).padding(vertical = 13.dp, horizontal = 8.dp))
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
