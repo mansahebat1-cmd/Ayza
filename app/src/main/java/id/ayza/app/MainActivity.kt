@@ -73,7 +73,8 @@ private fun AyzaApp(context: Context) {
     var createPlaylist by remember { mutableStateOf(false) }
     var playlistName by remember { mutableStateOf("") }
     var selectedPlaylist by remember { mutableStateOf<String?>(null) }
-    var note by remember { mutableStateOf("") }
+    var note by remember(current) { mutableStateOf(prefs.getString("note_" + current, "") ?: "") }
+    val lyrics = remember(current) { AyzaLyrics.load(context, current) }
     var settings by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
@@ -121,7 +122,7 @@ private fun AyzaApp(context: Context) {
                         repeat = repeat, onRepeat = { repeat = (repeat + 1) % 3; AyzaPlayback.repeat(context, repeat) },
                         speed = speed, onSpeed = { speed = when (speed) { 1f -> 1.25f; 1.25f -> 1.5f; 1.5f -> .75f; else -> 1f }; AyzaPlayback.speed(context, speed) },
                         bass = bass, onBass = { bass = if (bass == 0) 80 else 0; prefs.edit().putInt("bass", bass).apply(); AyzaPlayback.bass(context, bass) },
-                        note = note, onNote = { note = it }
+                        note = note, onNote = { note = it; prefs.edit().putString("note_" + current, it).apply() }, lyrics = lyrics
                     )
                 } else {
                     Column(Modifier.fillMaxSize()) {
@@ -237,7 +238,7 @@ private fun ProfilePage(favorites: Int, history: Int, playlists: Int, settings: 
 }
 
 @Composable
-private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, duration: Long, favorite: Boolean, onBack: () -> Unit, onToggle: () -> Unit, onNext: () -> Unit, onPrevious: () -> Unit, onSeek: (Long) -> Unit, onFavorite: () -> Unit, shuffle: Boolean, onShuffle: () -> Unit, repeat: Int, onRepeat: () -> Unit, speed: Float, onSpeed: () -> Unit, bass: Int, onBass: () -> Unit, note: String, onNote: (String) -> Unit) {
+private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, duration: Long, favorite: Boolean, onBack: () -> Unit, onToggle: () -> Unit, onNext: () -> Unit, onPrevious: () -> Unit, onSeek: (Long) -> Unit, onFavorite: () -> Unit, shuffle: Boolean, onShuffle: () -> Unit, repeat: Int, onRepeat: () -> Unit, speed: Float, onSpeed: () -> Unit, bass: Int, onBass: () -> Unit, note: String, onNote: (String) -> Unit, lyrics: String) {
     var slider by remember(position) { mutableFloatStateOf(if (duration > 0) position.toFloat() / duration else 0f) }
     Column(Modifier.fillMaxSize().padding(horizontal = 22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 22.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -264,7 +265,7 @@ private fun NativePlayer(track: AyzaTrack?, playing: Boolean, position: Long, du
             TextButton(onClick = onBass) { Text(if (bass == 0) "Bass" else bass.toString() + " Hz") }
         }
         OutlinedTextField(note, onNote, Modifier.fillMaxWidth().padding(top = 10.dp), label = { Text("Catatan lagu") }, minLines = 2)
-        Text("Lirik native masih dalam tahap pemindahan.", color = AyzaMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
+        Text(if (lyrics.isBlank()) "Lirik belum tersedia untuk lagu ini." else lyrics, color = AyzaMuted, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
     }
 }
 
