@@ -19,6 +19,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
@@ -26,6 +27,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -247,7 +249,7 @@ private fun AyzaApp(context: Context) {
                                 }) { settings = true }
                                 else -> HomePage(tracks, tracks.filter { it.index in favorites }, history.size, listenedSeconds, completedTracks,
                                     tracks.firstOrNull { it.index == playCounts.maxByOrNull { entry -> entry.value }?.key }?.title ?: "-",
-                                    { track, queue -> start(track, queue) }) { tab = "Koleksi" }
+                                    playlists, { track, queue -> start(track, queue) }, { tab = "Koleksi" }, { createPlaylist = true }, { selectedPlaylist = it; tab = "Koleksi" })
                             }
                         }
                         if (current >= 0) MiniPlayer(tracks.firstOrNull { it.index == current }, playing, miniDiscMode, { miniDiscMode = !miniDiscMode }, { playerOpen = true }, ::togglePlayback)
@@ -465,7 +467,7 @@ private fun AyzaApp(context: Context) {
 }
 
 @Composable
-private fun HomePage(tracks: List<AyzaTrack>, favoriteTracks: List<AyzaTrack>, historyCount: Int, listenedSeconds: Int, completedTracks: Int, topTrackTitle: String, play: (AyzaTrack, List<AyzaTrack>) -> Unit, collection: () -> Unit) {
+private fun HomePage(tracks: List<AyzaTrack>, favoriteTracks: List<AyzaTrack>, historyCount: Int, listenedSeconds: Int, completedTracks: Int, topTrackTitle: String, customPlaylists: List<String>, play: (AyzaTrack, List<AyzaTrack>) -> Unit, collection: () -> Unit, createCustomPlaylist: () -> Unit, openCustomPlaylist: (String) -> Unit) {
     var now by remember { mutableStateOf(java.time.LocalDateTime.now()) }
     var chip by remember { mutableStateOf("Semua") }
     LaunchedEffect(Unit) {
@@ -550,7 +552,7 @@ private fun HomePage(tracks: List<AyzaTrack>, favoriteTracks: List<AyzaTrack>, h
             }
         }
         item {
-            Row(Modifier.fillMaxWidth().padding(bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 18.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Semua", "♥ Favorit", "Baru diputar", "Baris lirik").forEach { name ->
                     val key = when (name) { "♥ Favorit" -> "Favorit"; "Baru diputar" -> "Baru diputar"; "Baris lirik" -> "Baris lirik"; else -> "Semua" }
                     Box(Modifier.clip(RoundedCornerShape(99.dp)).background(if (chip == key) Color.White else Color(0x0AFFFFFF)).border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(99.dp)).clickable { chip = key; if (key != "Semua") collection() }.padding(horizontal = 13.dp, vertical = 10.dp)) {
@@ -559,18 +561,20 @@ private fun HomePage(tracks: List<AyzaTrack>, favoriteTracks: List<AyzaTrack>, h
                 }
             }
         }
-        item { Text("Playlist kamu", fontSize = 20.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(bottom = 12.dp)) }
+        item { Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { Text("Playlist kamu", fontSize = 20.sp, fontWeight = FontWeight.Black); TextButton(onClick = createCustomPlaylist) { Text("+ Buat", color = Color.White, fontWeight = FontWeight.Bold) } } }
         item {
-            Row(Modifier.fillMaxWidth().padding(bottom = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                listOf("Galau Berat", "Senja", "Pulang").forEach { name ->
+            Row(Modifier.fillMaxWidth().padding(bottom = 20.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                (listOf("Galau Berat", "Senja", "Pulang") + customPlaylists).forEach { name ->
                     Column(Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(glass).border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(24.dp)).clickable {
-                        val ids = when (name) {
-                            "Galau Berat" -> listOf(1, 4, 15, 16, 17, 18, 20)
-                            "Senja" -> listOf(7, 10, 23, 25, 27, 30, 32)
-                            else -> listOf(0, 5, 7, 12, 14, 25, 29)
+                        if (name in customPlaylists) openCustomPlaylist(name) else {
+                            val ids = when (name) {
+                                "Galau Berat" -> listOf(1, 4, 15, 16, 17, 18, 20)
+                                "Senja" -> listOf(7, 10, 23, 25, 27, 30, 32)
+                                else -> listOf(0, 5, 7, 12, 14, 25, 29)
+                            }
+                            val queue = tracks.filter { it.index in ids }
+                            queue.firstOrNull()?.let { play(it, queue) }
                         }
-                        val queue = tracks.filter { it.index in ids }
-                        queue.firstOrNull()?.let { play(it, queue) }
                     }.padding(12.dp)) {
                         Row {
                             tracks.getOrNull(if (name == "Galau Berat") 0 else if (name == "Senja") 7 else 12)?.let { AyzaArtwork(it.index, Modifier.size(43.dp), circular = true) }
@@ -584,7 +588,7 @@ private fun HomePage(tracks: List<AyzaTrack>, favoriteTracks: List<AyzaTrack>, h
         }
         item { Text("Piringan favoritmu", fontSize = 20.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(bottom = 12.dp)) }
         item {
-            Row(Modifier.fillMaxWidth().padding(bottom = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 20.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 favorites.forEach { track ->
                     Column(Modifier.width(112.dp).clickable { play(track, tracks) }, horizontalAlignment = Alignment.CenterHorizontally) {
                         AyzaArtwork(track.index, Modifier.size(112.dp).border(2.dp, Color(0x77FFFFFF), CircleShape), circular = true)
@@ -608,22 +612,41 @@ private fun HomePage(tracks: List<AyzaTrack>, favoriteTracks: List<AyzaTrack>, h
 private fun MiniPlayer(track: AyzaTrack?, playing: Boolean, discMode: Boolean, toggleDiscMode: () -> Unit, open: () -> Unit, toggle: () -> Unit) {
     val transition = rememberInfiniteTransition(label = "mini-vinyl")
     val rotation by transition.animateFloat(0f, 360f, infiniteRepeatable(tween(14_000, easing = LinearEasing)), label = "mini-rotation")
-    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).clip(RoundedCornerShape(22.dp)).background(AyzaPanel)
-        .pointerInput(discMode) { detectTapGestures(onTap = { toggleDiscMode() }, onDoubleTap = { open() }) }
-        .padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (track != null) AyzaArtwork(track.index, Modifier.size(if (discMode) 56.dp else 46.dp).rotate(if (playing) rotation else 0f), circular = true)
-        else Box(Modifier.size(46.dp).clip(CircleShape).background(Color(0xFF433047)), contentAlignment = Alignment.Center) { Text("♪", fontSize = 22.sp) }
+    val pulse by transition.animateFloat(0.88f, 1.12f, infiniteRepeatable(tween(900), repeatMode = androidx.compose.animation.core.RepeatMode.Reverse), label = "mini-pulse")
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .background(Brush.linearGradient(listOf(Color(0x1FFFFFFF), Color(0x08FFFFFF))))
+            .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(22.dp))
+            .pointerInput(discMode) { detectTapGestures(onTap = { toggleDiscMode() }, onDoubleTap = { open() }) }
+            .padding(9.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(if (discMode) 56.dp else 46.dp), contentAlignment = Alignment.Center) {
+            if (track != null) AyzaArtwork(track.index, Modifier.fillMaxSize().rotate(if (playing) rotation else 0f).border(1.dp, Color(0x99FFFFFF), CircleShape), circular = true)
+            else Box(Modifier.fillMaxSize().clip(CircleShape).background(Color(0xFF433047)), contentAlignment = Alignment.Center) { Text("♪", fontSize = 22.sp) }
+            if (discMode && playing) {
+                Box(Modifier.size(70.dp).scale(pulse).border(1.dp, Color(0x44FFFFFF), CircleShape))
+            }
+        }
         if (!discMode) {
             Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
                 Text(track?.title ?: "Ayza", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(track?.artist ?: "", color = AyzaMuted, fontSize = 12.sp, maxLines = 1)
+                Text(track?.artist ?: "", color = AyzaMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         } else {
             Spacer(Modifier.weight(1f))
-            Text("AYZA", color = AyzaMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+                repeat(11) { index ->
+                    val height = if (playing) (5 + ((index * 7 + (rotation / 18).toInt()) % 13)).dp else 4.dp
+                    Box(Modifier.width(3.dp).height(height).clip(RoundedCornerShape(4.dp)).background(Color.White.copy(alpha = .78f)))
+                }
+            }
             Spacer(Modifier.weight(1f))
         }
-        IconButton(onClick = toggle) { Icon(if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, "Putar/Jeda") }
+        IconButton(onClick = toggle, modifier = Modifier.size(44.dp).clip(CircleShape).background(Color(0x14FFFFFF)).border(1.dp, Color(0x55FFFFFF), CircleShape)) {
+            Icon(if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, "Putar/Jeda", tint = Color.White)
+        }
     }
 }
 
